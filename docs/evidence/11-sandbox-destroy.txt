@@ -1,0 +1,141 @@
+$ terraform destroy -auto-approve
+module.iac_test.proxmox_virtual_environment_container.this: Refreshing state... [id=990]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # module.iac_test.proxmox_virtual_environment_container.this will be destroyed
+  - resource "proxmox_virtual_environment_container" "this" {
+      - delete_unreferenced_disks_on_destroy = false -> null
+      - description                          = <<-EOT
+            disposable terraform test guest
+        EOT -> null
+      - environment_variables                = {} -> null
+      - id                                   = "990" -> null
+      - ipv4                                 = {
+          - "br-ddf9c218617e" = "172.18.0.1"
+          - "docker0"         = "172.17.0.1"
+          - "eth0"            = "192.168.0.103"
+        } -> null
+      - ipv6                                 = {
+          - "br-ddf9c218617e" = "fe80::a032:33ff:fec8:20cc"
+          - "eth0"            = "fe80::be24:11ff:fed7:3703"
+          - "vethbaab689"     = "fe80::5cbf:baff:fe98:2ba7"
+        } -> null
+      - migrate                              = false -> null
+      - node_name                            = "panhomelab" -> null
+      - pool_id                              = "iac-sandbox" -> null
+      - protection                           = false -> null
+      - purge_on_destroy                     = true -> null
+      - start_on_boot                        = false -> null
+      - started                              = true -> null
+      - tags                                 = [
+          - "sandbox",
+          - "terraform",
+        ] -> null
+      - template                             = false -> null
+      - timeout_clone                        = 1800 -> null
+      - timeout_create                       = 1800 -> null
+      - timeout_delete                       = 60 -> null
+      - timeout_migrate                      = 1800 -> null
+      - timeout_start                        = 300 -> null
+      - timeout_update                       = 1800 -> null
+      - unprivileged                         = true -> null
+      - vm_id                                = 990 -> null
+        # (1 unchanged attribute hidden)
+
+      - cpu {
+          - architecture = "amd64" -> null
+          - cores        = 1 -> null
+          - limit        = 0 -> null
+          - units        = 0 -> null
+        }
+
+      - disk {
+          - acl               = false -> null
+          - datastore_id      = "local-lvm" -> null
+          - mount_options     = [] -> null
+          - path_in_datastore = "local-lvm:vm-990-disk-0" -> null
+          - quota             = false -> null
+          - replicate         = true -> null
+          - size              = 2 -> null
+        }
+
+      - features {
+          - fuse    = false -> null
+          - keyctl  = false -> null
+          - mknod   = false -> null
+          - mount   = [] -> null
+          - nesting = true -> null
+        }
+
+      - initialization {
+          - hostname   = "iac-test" -> null
+            # (1 unchanged attribute hidden)
+
+          - dns {
+              - servers = [
+                  - "1.1.1.1",
+                  - "8.8.8.8",
+                ] -> null
+                # (2 unchanged attributes hidden)
+            }
+
+          - ip_config {
+              - ipv4 {
+                  - address = "dhcp" -> null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+
+          - user_account {
+              - keys     = [] -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+
+      - memory {
+          - dedicated = 512 -> null
+          - swap      = 256 -> null
+        }
+
+      - network_interface {
+          - bridge       = "vmbr0" -> null
+          - enabled      = true -> null
+          - firewall     = false -> null
+          - host_managed = false -> null
+          - mac_address  = "BC:24:11:D7:37:03" -> null
+          - mtu          = 0 -> null
+          - name         = "eth0" -> null
+          - rate_limit   = 0 -> null
+          - vlan_id      = 0 -> null
+        }
+
+      - operating_system {
+          - template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst" -> null
+          - type             = "ubuntu" -> null
+        }
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  - iac_test = {
+      - hostname = "iac-test"
+      - vm_id    = 990
+    } -> null
+module.iac_test.proxmox_virtual_environment_container.this: Destroying... [id=990]
+module.iac_test.proxmox_virtual_environment_container.this: Destruction complete after 9s
+
+Destroy complete! Resources: 1 destroyed.
+
+$ pct list
+VMID       Status     Lock         Name                
+100        stopped                 hermes-agent        
+101        running                 workhub             
+102        running                 cloudhost           
+$ lvs | grep vm-990 || echo 'no vm-990 volume'
+no vm-990 volume

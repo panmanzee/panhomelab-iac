@@ -16,7 +16,7 @@ features: nesting=1
 hostname: iac-test
 memory: 256
 nameserver: 1.1.1.1 8.8.8.8
-net0: name=eth0,bridge=vmbr0,host-managed=0,hwaddr=BC:24:11:D7:37:03,ip=dhcp,type=veth
+net0: name=eth0,bridge=vmbr0,host-managed=0,hwaddr=REDACTED,ip=dhcp,type=veth
 onboot: 0
 ostype: ubuntu
 protection: 0

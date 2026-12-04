@@ -1,0 +1,18 @@
+$ terraform fmt -check -recursive terraform
+ok
+$ terraform -chdir=terraform/envs/sandbox validate
+Success! The configuration is valid.
+
+$ terraform -chdir=terraform/envs/homelab validate
+Success! The configuration is valid.
+
+$ tflint --chdir=terraform/modules/lxc
+ok (0 issues)
+$ tflint --chdir=terraform/envs/sandbox
+ok (0 issues)
+$ tflint --chdir=terraform/envs/homelab
+ok (0 issues)
+$ yamllint -s .
+ok
+$ cd ansible && ansible-lint
+Passed: 0 failure(s), 0 warning(s) in 27 files processed of 29 encountered. Profile 'production' was required, and it passed.

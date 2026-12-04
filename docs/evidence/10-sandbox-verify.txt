@@ -1,0 +1,38 @@
+# checks inside lxc 990 after the run
++ ufw status verbose
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+Anywhere on tailscale0     ALLOW IN    Anywhere                  
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+Anywhere (v6) on tailscale0 ALLOW IN    Anywhere (v6)             
+
++ sshd -T
++ grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|x11forwarding|maxauthtries) '
+maxauthtries 3
+permitrootlogin without-password
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding no
++ cat /etc/apt/apt.conf.d/20auto-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
++ id pan
+uid=1000(pan) gid=1000(pan) groups=1000(pan),27(sudo),110(docker)
++ docker compose version
+Docker Compose version 2.40.3+ds1-0ubuntu1~24.04.1
++ docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+demo-whoami-1 traefik/whoami:v1.10 Up 49 seconds
++ curl -s localhost:8080
++ head -3
+Hostname: 6a4af5bb8400
+IP: 127.0.0.1
+IP: ::1
++ tailscale version
++ head -1
+1.106.4
