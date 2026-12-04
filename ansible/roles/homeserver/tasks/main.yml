@@ -1,3 +1,8 @@
+- name: Check docker cli
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: homeserver_docker_bin
+
 - name: Stack directories
   ansible.builtin.file:
     path: "{{ homeserver_root }}/{{ item.name }}"
@@ -19,10 +24,13 @@
   loop: "{{ homeserver_stacks }}"
   changed_when: false
   check_mode: false
+  when: homeserver_docker_bin.stat.exists
 
 - name: Stacks up
   community.docker.docker_compose_v2:
     project_src: "{{ homeserver_root }}/{{ item.name }}"
     state: present
   loop: "{{ homeserver_stacks }}"
-  when: homeserver_stacks_up
+  when:
+    - homeserver_stacks_up
+    - homeserver_docker_bin.stat.exists

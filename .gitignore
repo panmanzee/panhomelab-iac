@@ -18,3 +18,4 @@ token.json
 # ansible
 *.retry
 .ansible/
+*tfplan*
