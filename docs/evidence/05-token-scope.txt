@@ -1,0 +1,7 @@
+# same token against existing guests (expect 403)
+$ GET /nodes/panhomelab/lxc/101/config
+HTTP 403
+$ GET /nodes/panhomelab/lxc/102/config
+HTTP 403
+$ DELETE /nodes/panhomelab/lxc/101
+HTTP 403

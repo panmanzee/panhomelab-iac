@@ -1,0 +1,19 @@
+- name: Install docker from ubuntu repo
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Docker service running
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Docker group members
+  ansible.builtin.user:
+    name: "{{ item }}"
+    groups: docker
+    append: true
+  loop: "{{ docker_users }}"

@@ -10,7 +10,7 @@ module "iac_test" {
   pool_id          = "iac-sandbox"
   template_file_id = var.template_file_id
   cores            = 1
-  memory_mb        = 256
+  memory_mb        = 512
   swap_mb          = 256
   disk_size_gb     = 2
   ssh_public_keys  = var.ssh_public_keys

@@ -1,0 +1,12 @@
+$ terraform apply tfplan
+module.iac_test.proxmox_virtual_environment_container.this: Creating...
+
+Error: Container create
+
+  with module.iac_test.proxmox_virtual_environment_container.this,
+  on ../../modules/lxc/main.tf line 1, in resource "proxmox_virtual_environment_container" "this":
+   1: resource "proxmox_virtual_environment_container" "this" {
+
+All attempts fail:
+#1: error creating container: received an HTTP 403 response - Reason:
+Permission check failed (/vms/990, VM.Config.Options)

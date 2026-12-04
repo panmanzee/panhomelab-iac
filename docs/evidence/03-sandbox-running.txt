@@ -1,0 +1,32 @@
+$ pct list
+VMID       Status     Lock         Name                
+100        stopped                 hermes-agent        
+101        running                 workhub             
+102        running                 cloudhost           
+990        running                 iac-test            
+
+$ pct config 990
+arch: amd64
+cmode: tty
+console: 1
+cores: 1
+cpulimit: 0
+description: disposable terraform test guest%0A
+features: nesting=1
+hostname: iac-test
+memory: 256
+nameserver: 1.1.1.1 8.8.8.8
+net0: name=eth0,bridge=vmbr0,host-managed=0,hwaddr=BC:24:11:D7:37:03,ip=dhcp,type=veth
+onboot: 0
+ostype: ubuntu
+protection: 0
+rootfs: local-lvm:vm-990-disk-0,replicate=1,size=2G
+swap: 256
+tags: sandbox;terraform
+template: 0
+tty: 2
+unprivileged: 1
+
+$ pct exec 990 -- hostname; ip -4 addr show eth0
+iac-test
+2: eth0    inet 192.168.0.103/24 metric 1024 brd 192.168.0.255 scope global dynamic eth0\       valid_lft 7186sec preferred_lft 7186sec

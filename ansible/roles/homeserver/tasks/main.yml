@@ -1,0 +1,28 @@
+- name: Stack directories
+  ansible.builtin.file:
+    path: "{{ homeserver_root }}/{{ item.name }}"
+    state: directory
+    mode: "0755"
+  loop: "{{ homeserver_stacks }}"
+
+- name: Demo compose file
+  ansible.builtin.copy:
+    src: demo-compose.yml
+    dest: "{{ homeserver_root }}/{{ homeserver_demo_stack }}/docker-compose.yml"
+    mode: "0644"
+  when: homeserver_stacks | selectattr('name', 'equalto', homeserver_demo_stack) | list | length > 0
+
+- name: Validate compose files
+  ansible.builtin.command:
+    cmd: docker compose config -q
+    chdir: "{{ homeserver_root }}/{{ item.name }}"
+  loop: "{{ homeserver_stacks }}"
+  changed_when: false
+  check_mode: false
+
+- name: Stacks up
+  community.docker.docker_compose_v2:
+    project_src: "{{ homeserver_root }}/{{ item.name }}"
+    state: present
+  loop: "{{ homeserver_stacks }}"
+  when: homeserver_stacks_up

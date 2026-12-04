@@ -1,0 +1,13 @@
+base_admin_user: pan
+base_admin_keys: []
+base_packages:
+  - ufw
+  - unattended-upgrades
+  - openssh-server
+  - sudo
+  - curl
+  - ca-certificates
+base_ssh_permit_root_login: prohibit-password
+base_ufw_enabled: true
+base_ufw_allow_ports:
+  - "22"

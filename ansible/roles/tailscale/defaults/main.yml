@@ -1,0 +1,3 @@
+tailscale_manage_service: true
+tailscale_up_args: "--ssh"
+# tailscale_authkey: set from ansible-vault, never in git

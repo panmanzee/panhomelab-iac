@@ -1,0 +1,41 @@
+- name: Tailscale apt key
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.noarmor.gpg"
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    mode: "0644"
+
+- name: Tailscale apt repo
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg]
+      https://pkgs.tailscale.com/stable/ubuntu {{ ansible_facts['distribution_release'] }} main
+    filename: tailscale
+    state: present
+
+- name: Install tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+
+- name: Tailscaled running
+  ansible.builtin.service:
+    name: tailscaled
+    state: started
+    enabled: true
+  when: tailscale_manage_service
+
+- name: Tailscale status
+  ansible.builtin.command: tailscale status --json
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+  when: tailscale_manage_service
+
+- name: Join tailnet
+  ansible.builtin.command: "tailscale up --authkey {{ tailscale_authkey }} {{ tailscale_up_args }}"
+  no_log: true
+  changed_when: true
+  when:
+    - tailscale_manage_service
+    - tailscale_authkey is defined
+    - (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running'

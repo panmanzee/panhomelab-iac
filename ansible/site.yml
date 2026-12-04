@@ -1,0 +1,13 @@
+- name: Base hardening for every guest
+  hosts: proxmox_lxc
+  become: true
+  roles:
+    - role: base
+    - role: tailscale
+
+- name: Docker and compose stacks
+  hosts: compose_hosts
+  become: true
+  roles:
+    - role: docker
+    - role: homeserver

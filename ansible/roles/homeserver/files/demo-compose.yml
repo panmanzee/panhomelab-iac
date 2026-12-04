@@ -1,0 +1,6 @@
+services:
+  whoami:
+    image: traefik/whoami:v1.10
+    ports:
+      - "8080:80"
+    restart: unless-stopped

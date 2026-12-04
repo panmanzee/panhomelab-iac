@@ -1,0 +1,113 @@
+$ terraform plan -out=tfplan
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.iac_test.proxmox_virtual_environment_container.this will be created
+  + resource "proxmox_virtual_environment_container" "this" {
+      + delete_unreferenced_disks_on_destroy = false
+      + description                          = <<-EOT
+            disposable terraform test guest
+        EOT
+      + id                                   = (known after apply)
+      + ipv4                                 = (known after apply)
+      + ipv6                                 = (known after apply)
+      + migrate                              = false
+      + node_name                            = "panhomelab"
+      + pool_id                              = "iac-sandbox"
+      + protection                           = false
+      + purge_on_destroy                     = true
+      + start_on_boot                        = false
+      + started                              = true
+      + tags                                 = [
+          + "terraform",
+          + "sandbox",
+        ]
+      + template                             = false
+      + timeout_clone                        = 1800
+      + timeout_create                       = 1800
+      + timeout_delete                       = 60
+      + timeout_migrate                      = 1800
+      + timeout_start                        = 300
+      + timeout_update                       = 1800
+      + unprivileged                         = true
+      + vm_id                                = 990
+
+      + cpu {
+          + architecture = "amd64"
+          + cores        = 1
+          + limit        = 0
+          + units        = (known after apply)
+        }
+
+      + disk {
+          + acl               = false
+          + datastore_id      = "local-lvm"
+          + path_in_datastore = (known after apply)
+          + quota             = false
+          + replicate         = true
+          + size              = 2
+        }
+
+      + features {
+          + fuse    = false
+          + keyctl  = false
+          + mknod   = false
+          + nesting = true
+        }
+
+      + initialization {
+          + hostname = "iac-test"
+
+          + dns {
+              + servers = [
+                  + "1.1.1.1",
+                  + "8.8.8.8",
+                ]
+            }
+
+          + ip_config {
+              + ipv4 {
+                  + address = "dhcp"
+                }
+            }
+
+          + user_account {
+              + keys = []
+            }
+        }
+
+      + memory {
+          + dedicated = 256
+          + swap      = 256
+        }
+
+      + network_interface {
+          + bridge       = "vmbr0"
+          + enabled      = true
+          + firewall     = false
+          + host_managed = false
+          + mac_address  = (known after apply)
+          + mtu          = 0
+          + name         = "eth0"
+          + rate_limit   = 0
+          + vlan_id      = 0
+        }
+
+      + operating_system {
+          + template_file_id = "local:vztmpl/ubuntu-24.04-standard_24.04-2_amd64.tar.zst"
+          + type             = "ubuntu"
+        }
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Saved the plan to: tfplan
+
+To perform exactly these actions, run the following command to apply:
+    terraform apply "tfplan"
