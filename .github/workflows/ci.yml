@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [terraform/envs/sandbox, terraform/envs/homelab]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: fmt
+        run: terraform fmt -check -recursive -diff terraform
+      - name: init
+        run: terraform -chdir=${{ matrix.dir }} init -backend=false -input=false
+      - name: validate
+        run: terraform -chdir=${{ matrix.dir }} validate
+      - uses: terraform-linters/setup-tflint@v4
+      - name: tflint
+        run: |
+          tflint --init --config=$GITHUB_WORKSPACE/.tflint.hcl
+          for d in terraform/modules/lxc ${{ matrix.dir }}; do
+            tflint --chdir=$d --config=$GITHUB_WORKSPACE/.tflint.hcl -f compact
+          done
+
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install
+        run: pip install ansible-core ansible-lint yamllint
+      - name: yamllint
+        run: yamllint -s .
+      - name: collections
+        working-directory: ansible
+        run: ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+      - name: ansible-lint
+        working-directory: ansible
+        env:
+          ANSIBLE_COLLECTIONS_PATH: .ansible/collections
+        run: ansible-lint
+      - name: syntax-check
+        working-directory: ansible
+        env:
+          ANSIBLE_COLLECTIONS_PATH: .ansible/collections
+        run: |
+          ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
+          ansible-playbook -i inventories/homelab/hosts.yml site.yml --syntax-check
