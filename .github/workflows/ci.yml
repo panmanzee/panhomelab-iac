@@ -57,3 +57,42 @@ jobs:
         run: |
           ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
           ansible-playbook -i inventories/homelab/hosts.yml site.yml --syntax-check
+          ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
+
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: trivy config scan (HIGH, CRITICAL fail the job)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.58.1 \
+            config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 terraform
+
+  plan:
+    # real plan needs the Proxmox API, which only exists on the home network.
+    # Without the secrets (forks, hosted runners) the job reports a skip and passes.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      PROXMOX_VE_ENDPOINT: ${{ secrets.PROXMOX_VE_ENDPOINT }}
+      PROXMOX_VE_API_TOKEN: ${{ secrets.PROXMOX_VE_API_TOKEN }}
+      PROXMOX_VE_INSECURE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - name: check secrets
+        id: gate
+        run: |
+          if [ -n "$PROXMOX_VE_ENDPOINT" ] && [ -n "$PROXMOX_VE_API_TOKEN" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::plan skipped, no PROXMOX_VE_* secrets (sandbox is on the home network)"
+          fi
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.gate.outputs.run == 'true'
+      - name: plan sandbox
+        if: steps.gate.outputs.run == 'true'
+        working-directory: terraform/envs/sandbox
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false

@@ -1,0 +1,9 @@
+$ docker run aquasec/trivy:0.58.1 config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 terraform   (run on the PC)
+[pcjob] running on PC (WSL): mkdir -p /tmp/dc && echo '{}' > /tmp/dc/config.json && cd /root/projects/panhomelab-iac && DOCKER_CONFIG=/tmp/dc docker run --rm -v $PWD:/src -w /src aquasec/trivy:0.58.1 
+2026-12-05T08:34:12Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-05T08:34:12Z	INFO	No downloadable policies were loaded as --skip-check-update is enabled
+2026-12-05T08:34:13Z	INFO	[terraform scanner] Scanning root module	file_path="envs/prod"
+2026-12-05T08:34:13Z	INFO	[terraform scanner] Scanning root module	file_path="envs/sandbox"
+2026-12-05T08:34:14Z	INFO	Detected config files	num=2
+trivy_exit=0
+note: trivy ships no Proxmox/bpg rules, so a clean scan proves only that nothing generic (secrets, open cloud resources) is flagged
