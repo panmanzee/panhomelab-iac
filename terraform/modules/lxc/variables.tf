@@ -125,3 +125,9 @@ variable "started" {
   type        = bool
   default     = true
 }
+
+variable "keyctl" {
+  description = "Enable keyctl (docker inside LXC)"
+  type        = bool
+  default     = false
+}

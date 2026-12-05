@@ -1,0 +1,9 @@
+$ terraform import module.workhub.proxmox_virtual_environment_container.this panhomelab/101  (state-only, read-only token)
+Import successful! (ran with token terraform-ro@pve!ro; see docs/import.md)
+
+$ terraform plan  (first plan after import, before code fixes)
+Plan: 0 to add, 2 to change, 0 to destroy.  Drift found: keyctl=false vs real true, console block, description, timeout_start, vm_id
+
+$ terraform state list
+module.cloudhost.proxmox_virtual_environment_container.this
+module.workhub.proxmox_virtual_environment_container.this

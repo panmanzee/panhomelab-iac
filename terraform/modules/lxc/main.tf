@@ -34,6 +34,13 @@ resource "proxmox_virtual_environment_container" "this" {
 
   features {
     nesting = var.nesting
+    keyctl  = var.keyctl
+  }
+
+  console {
+    enabled   = true
+    tty_count = 2
+    type      = "tty"
   }
 
   initialization {
@@ -56,7 +63,9 @@ resource "proxmox_virtual_environment_container" "this" {
   }
 
   lifecycle {
-    # template + keys only matter at create time; imported guests have none
-    ignore_changes = [operating_system, initialization[0].user_account]
+    # template + keys only matter at create time; imported guests have none.
+    # timeout_start is a client-side wait, not a Proxmox setting; vm_id is left
+    # null in state by `terraform import` (the id is the real identity).
+    ignore_changes = [operating_system, initialization[0].user_account, timeout_start, vm_id]
   }
 }

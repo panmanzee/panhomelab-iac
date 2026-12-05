@@ -3,14 +3,14 @@ ok
 $ terraform -chdir=terraform/envs/sandbox validate
 Success! The configuration is valid.
 
-$ terraform -chdir=terraform/envs/homelab validate
+$ terraform -chdir=terraform/envs/prod validate
 Success! The configuration is valid.
 
 $ tflint --chdir=terraform/modules/lxc
 ok (0 issues)
 $ tflint --chdir=terraform/envs/sandbox
 ok (0 issues)
-$ tflint --chdir=terraform/envs/homelab
+$ tflint --chdir=terraform/envs/prod
 ok (0 issues)
 $ yamllint -s .
 ok

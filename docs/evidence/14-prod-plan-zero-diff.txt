@@ -1,0 +1,15 @@
+$ terraform plan -detailed-exitcode -input=false
+module.cloudhost.proxmox_virtual_environment_container.this: Refreshing state... [id=102]
+module.workhub.proxmox_virtual_environment_container.this: Refreshing state... [id=101]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+exit code: 0
+
+$ pct list
+VMID       Status     Lock         Name                
+100        stopped                 hermes-agent        
+101        running                 workhub             
+102        running                 cloudhost           

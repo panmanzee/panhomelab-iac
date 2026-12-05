@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        dir: [terraform/envs/sandbox, terraform/envs/homelab]
+        dir: [terraform/envs/sandbox, terraform/envs/prod]
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

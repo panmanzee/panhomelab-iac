@@ -34,7 +34,7 @@ flowchart LR
 terraform/
   modules/lxc/        reusable LXC module (proxmox_virtual_environment_container)
   envs/sandbox/       disposable LXC 990, used to test the module for real
-  envs/homelab/       workhub + cloudhost as code (import plan in docs/import.md)
+  envs/prod/       workhub + cloudhost as code (import plan in docs/import.md)
 ansible/
   site.yml
   inventories/{homelab,sandbox}/

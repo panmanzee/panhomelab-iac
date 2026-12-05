@@ -1,0 +1,19 @@
+$ pveum acl list | grep terraform-ro
+│ /                       │ PVEAuditor   │ user  │ terraform-ro@pve      │ 1         │
+
+$ pveum user token permissions terraform-ro@pve ro --path /vms/101 (write privileges are absent)
+┌──────────┬─────────────────────────┐
+│ ACL path │ Permissions             │
+╞══════════╪═════════════════════════╡
+│ /vms/101 │ Datastore.Audit (*)     │
+│          │ Mapping.Audit (*)       │
+│          │ Pool.Audit (*)          │
+│          │ SDN.Audit (*)           │
+│          │ Sys.Audit (*)           │
+│          │ VM.Audit (*)            │
+│          │ VM.GuestAgent.Audit (*) │
+└──────────┴─────────────────────────┘
+Permissions marked with '(*)' have the 'propagate' flag set.
+
+$ pveum user token permissions terraform-ro@pve ro --path /vms/101 | grep -cE "VM.Config|VM.PowerMgmt|VM.Allocate"
+0
