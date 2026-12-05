@@ -1,0 +1,10 @@
+$ pct exec 101 -- docker ps --filter name=postgres (read-only)
+postgres pgvector/pgvector:pg16-trixie 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+
+$ psql -c "select rolname, rolsuper, rolcreatedb from pg_roles where rolname !~ ^pg_" (read-only)
+astravel_app|f|f
+n8n|t|t
+
+$ ls ~/backups/panhomelab-iac (encrypted state backups)
+total 4
+-rw------- 1 root root 2416 Dec  5 15:33 prod-20261205-153301.tfstate.tgz.enc
