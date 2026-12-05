@@ -1,0 +1,161 @@
+$ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1   # with prod vars
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
+Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
+
+6
+7 - name: Tailscale apt repo
+8   ansible.builtin.apt_repository:
+    ^ column 3
+
+
+PLAY [Base hardening for every guest] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [base : Install base packages] ********************************************
+Suggested packages:
+  bsd-mailx needrestart powermgmt-base
+The following NEW packages will be installed:
+  unattended-upgrades
+0 upgraded, 1 newly installed, 0 to remove and 39 not upgraded.
+changed: [workhub]
+Suggested packages:
+  bsd-mailx needrestart powermgmt-base
+The following NEW packages will be installed:
+  unattended-upgrades
+0 upgraded, 1 newly installed, 0 to remove and 49 not upgraded.
+changed: [cloudhost]
+
+TASK [base : Create admin user] ************************************************
+ok: [workhub]
+changed: [cloudhost]
+
+TASK [base : Authorized keys for admin user] ***********************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [base : SSH hardening drop-in] ********************************************
+--- before
++++ after: /root/.ansible/tmp/ansible-local-2661674ia9612vq/tmpztszt8sw/10-hardening.conf.j2
+@@ -0,0 +1,6 @@
++# Ansible managed
++PermitRootLogin prohibit-password
++PasswordAuthentication no
++KbdInteractiveAuthentication no
++X11Forwarding no
++MaxAuthTries 3
+
+changed: [workhub]
+--- before
++++ after: /root/.ansible/tmp/ansible-local-2661674ia9612vq/tmpqyhbs5cl/10-hardening.conf.j2
+@@ -0,0 +1,6 @@
++# Ansible managed
++PermitRootLogin prohibit-password
++PasswordAuthentication no
++KbdInteractiveAuthentication no
++X11Forwarding no
++MaxAuthTries 3
+
+changed: [cloudhost]
+
+TASK [base : Unattended upgrades config] ***************************************
+--- before
++++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
+@@ -0,0 +1,2 @@
++APT::Periodic::Update-Package-Lists "1";
++APT::Periodic::Unattended-Upgrade "1";
+
+changed: [workhub]
+--- before
++++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
+@@ -0,0 +1,2 @@
++APT::Periodic::Update-Package-Lists "1";
++APT::Periodic::Unattended-Upgrade "1";
+
+changed: [cloudhost]
+
+TASK [base : UFW default deny incoming] ****************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [base : UFW allow ports] **************************************************
+skipping: [workhub] => (item=22) 
+skipping: [workhub]
+skipping: [cloudhost] => (item=22) 
+skipping: [cloudhost]
+
+TASK [base : UFW allow tailscale interface] ************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [base : UFW enable] *******************************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Tailscale apt key] *******************************************
+changed: [workhub]
+changed: [cloudhost]
+
+TASK [tailscale : Tailscale apt repo] ******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Install tailscale] *******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscaled running] ******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscale status] ********************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Join tailnet] ************************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+RUNNING HANDLER [base : Restart ssh] *******************************************
+changed: [workhub]
+changed: [cloudhost]
+
+PLAY [Docker and compose stacks] ***********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workhub]
+
+TASK [docker : Install docker from ubuntu repo] ********************************
+skipping: [workhub]
+
+TASK [docker : Docker service running] *****************************************
+skipping: [workhub]
+
+TASK [docker : Docker group members] *******************************************
+skipping: [workhub] => (item=pan) 
+skipping: [workhub]
+
+TASK [homeserver : Check docker cli] *******************************************
+ok: [workhub]
+
+TASK [homeserver : Stack directories] ******************************************
+ok: [workhub] => (item={'name': 'n8n-stack'})
+
+TASK [homeserver : Demo compose file] ******************************************
+skipping: [workhub]
+
+TASK [homeserver : Validate compose files] *************************************
+ok: [workhub] => (item={'name': 'n8n-stack'})
+
+TASK [homeserver : Stacks up] **************************************************
+skipping: [workhub] => (item={'name': 'n8n-stack'}) 
+skipping: [workhub]
+
+PLAY RECAP *********************************************************************
+cloudhost                  : ok=10   changed=6    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+workhub                    : ok=14   changed=5    unreachable=0    failed=0    skipped=12   rescued=0    ignored=0   
+
+exit code: 0

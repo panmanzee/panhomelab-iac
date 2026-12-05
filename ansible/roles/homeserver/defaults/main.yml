@@ -4,3 +4,4 @@ homeserver_stacks: []
 # real stacks come from the private homeserver repo (cloned out of band);
 # the role ships only a demo stack
 homeserver_demo_stack: demo
+homeserver_stack_mode: "0755"

@@ -1,0 +1,5 @@
+homeserver_root: /home/pan/homeserver
+homeserver_stacks_up: false      # check mode only; the stacks already run
+homeserver_stack_mode: "0775"    # what the real dirs have
+homeserver_stacks:
+  - name: n8n-stack

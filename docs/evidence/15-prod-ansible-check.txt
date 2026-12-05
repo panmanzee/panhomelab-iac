@@ -1,0 +1,165 @@
+$ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
+Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
+
+6
+7 - name: Tailscale apt repo
+8   ansible.builtin.apt_repository:
+    ^ column 3
+
+
+PLAY [Base hardening for every guest] ******************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [base : Install base packages] ********************************************
+Suggested packages:
+  bsd-mailx needrestart powermgmt-base
+The following NEW packages will be installed:
+  unattended-upgrades
+0 upgraded, 1 newly installed, 0 to remove and 39 not upgraded.
+changed: [workhub]
+Suggested packages:
+  bsd-mailx needrestart powermgmt-base
+The following NEW packages will be installed:
+  unattended-upgrades
+0 upgraded, 1 newly installed, 0 to remove and 49 not upgraded.
+changed: [cloudhost]
+
+TASK [base : Create admin user] ************************************************
+ok: [workhub]
+changed: [cloudhost]
+
+TASK [base : Authorized keys for admin user] ***********************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [base : SSH hardening drop-in] ********************************************
+--- before
++++ after: /root/.ansible/tmp/ansible-local-2641712z97ng9ki/tmp4y1f4bf5/10-hardening.conf.j2
+@@ -0,0 +1,6 @@
++# Ansible managed
++PermitRootLogin prohibit-password
++PasswordAuthentication no
++KbdInteractiveAuthentication no
++X11Forwarding no
++MaxAuthTries 3
+
+changed: [workhub]
+--- before
++++ after: /root/.ansible/tmp/ansible-local-2641712z97ng9ki/tmpeqvfvnwo/10-hardening.conf.j2
+@@ -0,0 +1,6 @@
++# Ansible managed
++PermitRootLogin prohibit-password
++PasswordAuthentication no
++KbdInteractiveAuthentication no
++X11Forwarding no
++MaxAuthTries 3
+
+changed: [cloudhost]
+
+TASK [base : Unattended upgrades config] ***************************************
+--- before
++++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
+@@ -0,0 +1,2 @@
++APT::Periodic::Update-Package-Lists "1";
++APT::Periodic::Unattended-Upgrade "1";
+
+changed: [workhub]
+--- before
++++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
+@@ -0,0 +1,2 @@
++APT::Periodic::Update-Package-Lists "1";
++APT::Periodic::Unattended-Upgrade "1";
+
+changed: [cloudhost]
+
+TASK [base : UFW default deny incoming] ****************************************
+changed: [workhub]
+ok: [cloudhost]
+
+TASK [base : UFW allow ports] **************************************************
+changed: [workhub] => (item=22)
+changed: [cloudhost] => (item=22)
+
+TASK [base : UFW allow tailscale interface] ************************************
+changed: [workhub]
+ok: [cloudhost]
+
+TASK [base : UFW enable] *******************************************************
+changed: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscale apt key] *******************************************
+changed: [workhub]
+changed: [cloudhost]
+
+TASK [tailscale : Tailscale apt repo] ******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Install tailscale] *******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscaled running] ******************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscale status] ********************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Join tailnet] ************************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+RUNNING HANDLER [base : Restart ssh] *******************************************
+changed: [workhub]
+changed: [cloudhost]
+
+PLAY [Docker and compose stacks] ***********************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [workhub]
+
+TASK [docker : Install docker from ubuntu repo] ********************************
+[ERROR]: Task failed: Module failed: '/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60      --simulate install 'docker.io=29.1.3-0ubuntu3~24.04.2' 'docker-compose-v2=2.40.3+ds1-0ubuntu1~24.04.1'' failed: E: Error, pkgProblemResolver::Resolve generated breaks, this may be caused by held packages.
+
+Origin: /root/projects/panhomelab-iac/ansible/roles/docker/tasks/main.yml:1:3
+
+1 - name: Install docker from ubuntu repo
+    ^ column 3
+
+fatal: [workhub]: FAILED! => 
+    cache_update_time: 1795252090
+    cache_updated: true
+    changed: false
+    msg: |-
+        '/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60      --simulate install 'docker.io=29.1.3-0ubuntu3~24.04.2' 'docker-compose-v2=2.40.3+ds1-0ubuntu1~24.04.1'' failed: E: Error, pkgProblemResolver::Resolve generated breaks, this may be caused by held packages.
+    rc: 100
+    stderr: |-
+        E: Error, pkgProblemResolver::Resolve generated breaks, this may be caused by held packages.
+    stderr_lines: <omitted>
+    stdout: |-
+        Reading package lists...
+        Building dependency tree...
+        Reading state information...
+        Some packages could not be installed. This may mean that you have
+        requested an impossible situation or if you are using the unstable
+        distribution that some required packages have not yet been created
+        or been moved out of Incoming.
+        The following information may help to resolve the situation:
+
+        The following packages have unmet dependencies:
+         containerd.io : Conflicts: containerd
+    stdout_lines: <omitted>
+
+PLAY RECAP *********************************************************************
+cloudhost                  : ok=14   changed=7    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0   
+workhub                    : ok=15   changed=9    unreachable=0    failed=1    skipped=3    rescued=0    ignored=0   
+
+exit code: 2

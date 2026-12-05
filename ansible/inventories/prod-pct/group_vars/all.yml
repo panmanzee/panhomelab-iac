@@ -1,0 +1,8 @@
+base_admin_user: pan
+base_admin_keys: []  # add public keys here
+base_ssh_permit_root_login: prohibit-password
+tailscale_manage_service: true
+
+# real guests differ from a fresh install, see docs/prod-check.md
+base_ufw_enabled: false          # ufw is inactive on workhub; docker publishes ports behind it
+docker_install_packages: false   # workhub runs docker-ce + containerd.io, docker.io conflicts

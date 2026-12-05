@@ -7,7 +7,7 @@
   ansible.builtin.file:
     path: "{{ homeserver_root }}/{{ item.name }}"
     state: directory
-    mode: "0755"
+    mode: "{{ homeserver_stack_mode }}"
   loop: "{{ homeserver_stacks }}"
 
 - name: Demo compose file

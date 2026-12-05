@@ -1,3 +1,4 @@
+docker_install_packages: true  # false when docker is already there from another repo (docker-ce)
 docker_packages:
   - docker.io
   - docker-compose-v2
