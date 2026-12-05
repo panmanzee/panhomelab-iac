@@ -1,0 +1,3 @@
+# PR #1 (closed, branch deleted) opened only to exercise the plan job. Check runs from the GitHub API:
+[('ansible', 'completed', 'success'), ('terraform (terraform/envs/sandbox)', 'completed', 'success'), ('terraform (terraform/envs/prod)', 'completed', 'success'), ('trivy', 'completed', 'success'), ('plan', 'completed', 'success')]
+# plan = success because no PROXMOX_VE_* secrets exist: the gate step emits a notice and every later step is skipped

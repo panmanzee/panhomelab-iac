@@ -1,5 +1,7 @@
 # panhomelab-iac
 
+[![ci](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml)
+
 Infrastructure as code for my Proxmox homelab (PanHomelab): Terraform with the
 [bpg/proxmox](https://registry.terraform.io/providers/bpg/proxmox/latest) provider for the LXC guests,
 Ansible for what runs inside them, GitHub Actions for lint/validate.
@@ -12,20 +14,23 @@ The homelab is one mini PC (i5-4570T, 8 GB RAM) running Proxmox VE 9:
 
 ```mermaid
 flowchart LR
-  dev[laptop / CI] -->|terraform| api[Proxmox API :8006<br/>token terraform@pve!tf]
-  dev -->|ansible over ssh| guests
-  subgraph pve[Proxmox VE node panhomelab]
+  dev[laptop / PC] -->|terraform, token terraform@pve!tf| api[Proxmox API :8006]
+  dev -->|terraform plan, read-only token terraform-ro@pve!ro| api
+  dev -->|ansible --check --diff via pct exec| host
+  ci[GitHub Actions<br/>fmt validate tflint<br/>ansible-lint trivy] -.->|PR plan job skips<br/>without secrets| api
+  subgraph host[Proxmox VE node panhomelab]
     api
     subgraph pool[pool iac-sandbox]
       t990[LXC 990 iac-test<br/>created + destroyed by terraform]
     end
-    subgraph guests[existing guests - described, not yet imported]
+    subgraph prod[prod: imported, plan only, never applied]
       w101[LXC 101 workhub<br/>docker compose stacks]
       c102[LXC 102 cloudhost<br/>Coolify]
     end
   end
+  state[(local state<br/>+ encrypted backup)] --- dev
   c102 -->|cloudflared| cf[Cloudflare] --> web[pandeploy.dev]
-  guests -.-> ts[Tailscale tailnet]
+  prod -.-> ts[Tailscale tailnet]
 ```
 
 ## Layout
@@ -34,16 +39,17 @@ flowchart LR
 terraform/
   modules/lxc/        reusable LXC module (proxmox_virtual_environment_container)
   envs/sandbox/       disposable LXC 990, used to test the module for real
-  envs/prod/       workhub + cloudhost as code (import plan in docs/import.md)
+  envs/prod/          workhub + cloudhost imported read-only, zero-diff plan, never applied
 ansible/
   site.yml
-  inventories/{homelab,sandbox}/
+  inventories/{homelab,sandbox,prod-pct}/   prod-pct reaches the real guests via pct exec (check mode)
   roles/base          admin user, ssh hardening, ufw, unattended-upgrades
   roles/docker        docker.io + compose v2
   roles/tailscale     official apt repo, optional `tailscale up` with a vault key
   roles/homeserver    compose stacks: create dirs, `docker compose config -q`, up
-.github/workflows/ci.yml   terraform fmt/validate, tflint, yamllint, ansible-lint
-docs/                      proxmox user, import, state, evidence/
+.github/workflows/ci.yml   fmt/validate/tflint, yamllint/ansible-lint, trivy, PR plan (skips without secrets)
+scripts/state-backup.sh    encrypted backup/restore of local state
+docs/                      LEARN, WALKTHROUGH, INTERVIEW, import, remote-state, prod-check, evidence/
 ```
 
 ## What is real vs planned
@@ -60,10 +66,22 @@ docs/                      proxmox user, import, state, evidence/
 | ufw active, sshd hardened, docker + demo stack answering, tailscale installed | done | [10](docs/evidence/10-sandbox-verify.txt) |
 | `terraform destroy`, 990 gone from `pct list` and LVM | done | [11](docs/evidence/11-sandbox-destroy.txt) |
 | fmt / validate / tflint / yamllint / ansible-lint (production profile) clean | done | [00](docs/evidence/00-lint.txt), CI |
-| Import workhub + cloudhost into state | planned | [docs/import.md](docs/import.md) |
-| Ansible against workhub / cloudhost | planned (they were built by hand; run `--check --diff` first) | - |
-| Remote state (R2 / MinIO) | planned | [docs/remote-state.md](docs/remote-state.md) |
+| Read-only token (`PVEAuditor`) scope proven | done | [12](docs/evidence/12-ro-token-scope.txt) |
+| Import workhub + cloudhost, first plan shows 5 diffs, fixed in code | done | [13](docs/evidence/13-prod-import.txt), [docs/import.md](docs/import.md) |
+| Plan on production: `No changes`, `pct list` unchanged | done | [14](docs/evidence/14-prod-plan-zero-diff.txt) |
+| Ansible `--check --diff` on workhub + cloudhost (never applied) | done, findings in [docs/prod-check.md](docs/prod-check.md) | [15](docs/evidence/15-prod-ansible-check.txt), [16](docs/evidence/16-prod-ansible-check-tuned.txt) |
+| Real Ansible run on workhub / cloudhost | not done on purpose | - |
+| State: local + encrypted backup, restore tested; pg/S3 backend decision | done | [docs/remote-state.md](docs/remote-state.md), [17](docs/evidence/17-state-backend-check.txt) |
+| trivy config scan in CI | done (no Proxmox rules, weak signal) | [18](docs/evidence/18-trivy.txt) |
+| PR `plan` job skips cleanly without secrets | done | [19](docs/evidence/19-pr-plan-skip.txt) |
+| Remote state backend (R2 / MinIO), self-hosted runner for a real CI plan | planned | [docs/remote-state.md](docs/remote-state.md) |
 | `tailscale up` in a guest | not tested here (test LXC has no /dev/net/tun) | - |
+
+## Learn from it
+
+- [docs/LEARN.md](docs/LEARN.md) concepts in plain words and why each choice
+- [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) run everything yourself, with real expected output
+- [docs/INTERVIEW.md](docs/INTERVIEW.md) 20 questions tied to files in this repo
 
 ## Run it
 
@@ -77,6 +95,8 @@ cd terraform/envs/sandbox
 terraform init && terraform plan -out=tfplan && terraform apply tfplan
 terraform destroy
 ```
+
+Production is read-only: `terraform import` + `plan` with `terraform-ro@pve!ro`, Ansible only with `--check --diff` through `inventories/prod-pct`. Never `apply` in `envs/prod`.
 
 Ansible:
 
