@@ -1,0 +1,8 @@
+# terraform plan -destroy in envs/prod with the read-only token, 2026-12-06 (plan only, nothing applied)
+# prevent_destroy = true on the protected copy of the container resource (docs/adr/0006)
+# output filtered to the error lines; it appears once per guest (workhub, cloudhost)
+
+Error: Instance cannot be destroyed
+
+  on ../../modules/lxc/main.tf line 79:
+  79: resource "proxmox_virtual_environment_container" "protected" {

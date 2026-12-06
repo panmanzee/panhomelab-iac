@@ -131,3 +131,9 @@ variable "keyctl" {
   type        = bool
   default     = false
 }
+
+variable "prevent_destroy" {
+  description = "Use the copy of the container resource that terraform refuses to destroy or replace (production)"
+  type        = bool
+  default     = false
+}

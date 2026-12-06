@@ -1,6 +1,6 @@
 output "vm_id" {
-  description = "VMID"
-  value       = proxmox_virtual_environment_container.this.vm_id
+  description = "VMID. Read from the resource id because `terraform import` leaves the vm_id attribute null"
+  value       = tonumber(local.container.id)
 }
 
 output "hostname" {
@@ -10,5 +10,5 @@ output "hostname" {
 
 output "ipv4" {
   description = "IPv4 addresses reported by Proxmox"
-  value       = try(proxmox_virtual_environment_container.this.ipv4, {})
+  value       = try(local.container.ipv4, {})
 }

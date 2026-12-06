@@ -6,25 +6,26 @@ before this repo. They are adopted read-only: state only, nothing is ever applie
 ## Token
 
 A second, separate user `terraform-ro@pve` with role `PVEAuditor` on `/` and token `ro`
-(no privilege separation needed, the user itself has no write rights).
+(created with privilege separation and its own ACL, see `docs/proxmox-user.md`).
 Proof it cannot change anything: `evidence/12-ro-token-scope.txt`.
 The write token `terraform@pve!tf` still gets 403 on 101/102 (`evidence/05-token-scope.txt`).
 
 ```
 pveum user add terraform-ro@pve
 pveum acl modify / --users terraform-ro@pve --roles PVEAuditor
-pveum user token add terraform-ro@pve ro --privsep 0   # secret goes to ~/.config, never the repo
+pveum user token add terraform-ro@pve ro --privsep 1   # secret goes to ~/.config, never the repo
+pveum acl modify / --tokens 'terraform-ro@pve!ro' --roles PVEAuditor
 ```
 
 ## Import
 
 ```
 cd terraform/envs/prod
-export PROXMOX_VE_ENDPOINT=https://127.0.0.1:8006/ PROXMOX_VE_INSECURE=true
+export PROXMOX_VE_ENDPOINT=https://127.0.0.1:8006/ SSL_CERT_FILE=/etc/pve/pve-root-ca.pem
 export PROXMOX_VE_API_TOKEN='terraform-ro@pve!ro=<secret>'
 terraform init
-terraform import module.workhub.proxmox_virtual_environment_container.this   panhomelab/101
-terraform import module.cloudhost.proxmox_virtual_environment_container.this panhomelab/102
+terraform import 'module.workhub.proxmox_virtual_environment_container.protected[0]'   panhomelab/101
+terraform import 'module.cloudhost.proxmox_virtual_environment_container.protected[0]' panhomelab/102
 terraform plan -detailed-exitcode     # exit 0 = No changes
 ```
 
@@ -42,11 +43,27 @@ First plan after import: 2 to change. Real guests differ from the module default
 | `timeout_start` added | client-side wait, not a Proxmox setting | `ignore_changes` |
 | `vm_id` added | import leaves it null in state | `ignore_changes` |
 
-Final plan: `No changes` (exit code 0).
+Final plan: no resource changes. Since 2026-12-06 the `guests` output returns the real VMIDs (`vm_id` is
+read from the resource id, the attribute itself stays null after import), so `plan -detailed-exitcode`
+returns 2 with only `Changes to Outputs`, until the operator writes the outputs to state once with
+`terraform apply -refresh-only` (state only, no infrastructure change; not run here because applying in
+`envs/prod` is off limits). `evidence/14` shows the current plan.
+
+## Addresses after the prevent_destroy change
+
+The module has two copies of the container resource (`this[0]`, `protected[0]`), see
+`docs/adr/0006`. State imported before 2026-12-06 was moved locally, no API call:
+
+```
+terraform state mv 'module.workhub.proxmox_virtual_environment_container.this'   'module.workhub.proxmox_virtual_environment_container.protected[0]'
+terraform state mv 'module.cloudhost.proxmox_virtual_environment_container.this' 'module.cloudhost.proxmox_virtual_environment_container.protected[0]'
+```
+
+Back up first: `scripts/state-backup.sh backup prod`.
 
 ## Rules
 
-- Never `terraform apply` in `envs/prod`. The token cannot, and the code should not be trusted
+- Never `terraform apply` in `envs/prod`. The token cannot, `prevent_destroy` blocks destroy/replace, and the code should not be trusted
   to until a reviewed plan on a snapshot says so. `pct snapshot <id> pre-terraform` first.
 - The raw LXC lines (TUN passthrough for tailscale: `lxc.cgroup2.devices.allow`,
   `lxc.mount.entry`) are not managed by the provider; they stay in `/etc/pve/lxc/<id>.conf`.
