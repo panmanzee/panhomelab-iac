@@ -1,9 +1,28 @@
-$ docker run aquasec/trivy:0.58.1 config --skip-check-update --severity HIGH,CRITICAL --exit-code 1 terraform   (run on the PC)
-[pcjob] running on PC (WSL): mkdir -p /tmp/dc && echo '{}' > /tmp/dc/config.json && cd /root/projects/panhomelab-iac && DOCKER_CONFIG=/tmp/dc docker run --rm -v $PWD:/src -w /src aquasec/trivy:0.58.1 
-2026-12-05T08:34:12Z	INFO	[misconfig] Misconfiguration scanning is enabled
-2026-12-05T08:34:12Z	INFO	No downloadable policies were loaded as --skip-check-update is enabled
-2026-12-05T08:34:13Z	INFO	[terraform scanner] Scanning root module	file_path="envs/prod"
-2026-12-05T08:34:13Z	INFO	[terraform scanner] Scanning root module	file_path="envs/sandbox"
-2026-12-05T08:34:14Z	INFO	Detected config files	num=2
+# trivy in CI and in scripts/check-all.sh. No --skip-check-update: the misconfig checks are downloaded and evaluated.
+# 1) the repository itself (exit 0 = nothing HIGH/CRITICAL, no secrets)
+
+$ docker run --rm -v .:/src -w /src aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs terraform/envs/prod/.terraform --skip-dirs terraform/envs/sandbox/.terraform --skip-dirs ansible/.ansible .
+2026-12-06T17:03:13Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-06T17:03:13Z	INFO	[misconfig] Need to update the built-in checks
+2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/prod"
+2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/sandbox"
+2026-12-06T17:03:22Z	INFO	Detected config files	num=2
 trivy_exit=0
-note: trivy ships no Proxmox/bpg rules, so a clean scan proves only that nothing generic (secrets, open cloud resources) is flagged
+
+# note: ERROR [rego] lines are trivy 0.58.1 failing to parse one AWS check from the newer bundle; unrelated to this repo.
+
+# 2) negative control: a temp dir with an open AWS security group and fake AWS keys. The same flags must fail.
+bad.tf (terraform)
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (HIGH: 1, CRITICAL: 0)
+AVD-AWS-0107 (HIGH): Security group rule allows unrestricted ingress from any IP address.
+creds.txt (secrets)
+Total: 2 (HIGH: 0, CRITICAL: 2)
+CRITICAL: AWS (aws-access-key-id)
+AWS Access Key ID
+CRITICAL: AWS (aws-secret-access-key)
+AWS Secret Access Key
+trivy_exit=1
+
+# what this proves: both gates evaluate rules and can fail. What it does not prove: trivy has no Proxmox/bpg rules,
+# so a clean terraform scan only means nothing generic was flagged. The secret scan covers the working tree, not git history.

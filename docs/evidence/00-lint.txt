@@ -1,18 +1,71 @@
+# scripts/check-all.sh on the PC (WSL), 2026-12-06. Same checks as CI.
+
 $ terraform fmt -check -recursive terraform
-ok
+
 $ terraform -chdir=terraform/envs/sandbox validate
-Success! The configuration is valid.
+[33m╷[0m[0m
+[33m│[0m [0m[1m[33mWarning: [0m[0m[1mDeprecated attribute[0m
+[33m│[0m [0m
+[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 75, in resource "proxmox_virtual_environment_container" "this":
+[33m│[0m [0m  75:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
+[33m│[0m [0m
+[33m│[0m [0mThe attribute "timeout_start" is deprecated. Refer to the provider
+[33m│[0m [0mdocumentation for details.
+[33m│[0m [0m
+[33m│[0m [0m(and one more similar warning elsewhere)
+[33m╵[0m[0m
+[32m[1mSuccess![0m The configuration is valid, but there were some
+validation warnings as shown above.
+[0m
 
 $ terraform -chdir=terraform/envs/prod validate
-Success! The configuration is valid.
+[33m╷[0m[0m
+[33m│[0m [0m[1m[33mWarning: [0m[0m[1mDeprecated attribute[0m
+[33m│[0m [0m
+[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 75, in resource "proxmox_virtual_environment_container" "this":
+[33m│[0m [0m  75:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
+[33m│[0m [0m
+[33m│[0m [0mThe attribute "timeout_start" is deprecated. Refer to the provider
+[33m│[0m [0mdocumentation for details.
+[33m│[0m [0m
+[33m│[0m [0m(and 3 more similar warnings elsewhere)
+[33m╵[0m[0m
+[32m[1mSuccess![0m The configuration is valid, but there were some
+validation warnings as shown above.
+[0m
 
-$ tflint --chdir=terraform/modules/lxc
-ok (0 issues)
-$ tflint --chdir=terraform/envs/sandbox
-ok (0 issues)
-$ tflint --chdir=terraform/envs/prod
-ok (0 issues)
+$ tflint --init --config=.tflint.hcl
+All plugins are already installed
+
+$ tflint --chdir=terraform/modules/lxc --config=.tflint.hcl -f compact
+
+$ tflint --chdir=terraform/envs/sandbox --config=.tflint.hcl -f compact
+
+$ tflint --chdir=terraform/envs/prod --config=.tflint.hcl -f compact
+
 $ yamllint -s .
-ok
-$ cd ansible && ansible-lint
+
+$ ansible-galaxy collection install -r requirements.yml -p .ansible/collections
+Starting galaxy collection install process
+Nothing to do. All requested collections are already installed. If you want to reinstall them, consider using `--force`.
+
+$ ansible-lint
+
 Passed: 0 failure(s), 0 warning(s) in 27 files processed of 29 encountered. Profile 'production' was required, and it passed.
+
+$ ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
+
+playbook: site.yml
+
+$ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
+
+playbook: site.yml
+
+$ docker run --rm -v .:/src -w /src aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs terraform/envs/prod/.terraform --skip-dirs terraform/envs/sandbox/.terraform --skip-dirs ansible/.ansible .
+2026-12-06T17:03:13Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-06T17:03:13Z	INFO	[misconfig] Need to update the built-in checks
+2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/prod"
+2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/sandbox"
+2026-12-06T17:03:22Z	INFO	Detected config files	num=2
+
+ALL CHECKS PASSED

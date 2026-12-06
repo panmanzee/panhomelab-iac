@@ -1,15 +1,5 @@
-$ ansible-playbook -i inventories/sandbox/hosts.yml site.yml
-/root/.venvs/iac/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
-[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
-Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
-
-6
-7 - name: Tailscale apt repo
-8   ansible.builtin.apt_repository:
-    ^ column 3
-
+# ansible-playbook site.yml (real run) on the sandbox guest. Third run of the day: the first two failed on the
+# tailscale role and were fixed (apt cache not refreshed after the repo change), so only the remaining 6 tasks change.
 
 PLAY [Base hardening for every guest] ******************************************
 
@@ -17,16 +7,16 @@ TASK [Gathering Facts] *********************************************************
 ok: [iac-test]
 
 TASK [base : Install base packages] ********************************************
-changed: [iac-test]
+ok: [iac-test]
 
 TASK [base : Create admin user] ************************************************
-changed: [iac-test]
+ok: [iac-test]
 
 TASK [base : Authorized keys for admin user] ***********************************
 skipping: [iac-test]
 
 TASK [base : SSH hardening drop-in] ********************************************
-changed: [iac-test]
+ok: [iac-test]
 
 TASK [base : Unattended upgrades config] ***************************************
 ok: [iac-test]
@@ -34,23 +24,38 @@ ok: [iac-test]
 TASK [base : UFW default deny incoming] ****************************************
 ok: [iac-test]
 
-TASK [base : UFW allow ports] **************************************************
-changed: [iac-test] => (item=22)
+TASK [base : UFW allow ssh from trusted networks] ******************************
+ok: [iac-test] => (item=192.168.0.0/24)
+
+TASK [base : UFW allow extra ports] ********************************************
+skipping: [iac-test]
 
 TASK [base : UFW allow tailscale interface] ************************************
-changed: [iac-test]
+ok: [iac-test]
 
 TASK [base : UFW enable] *******************************************************
-changed: [iac-test]
+ok: [iac-test]
+
+TASK [tailscale : Python apt bindings for deb822_repository] *******************
+ok: [iac-test]
 
 TASK [tailscale : Tailscale apt key] *******************************************
-changed: [iac-test]
+ok: [iac-test]
+
+TASK [tailscale : Remove legacy one-line source] *******************************
+ok: [iac-test]
 
 TASK [tailscale : Tailscale apt repo] ******************************************
-changed: [iac-test]
+ok: [iac-test]
+
+TASK [tailscale : Refresh apt cache after repo change] *************************
+skipping: [iac-test]
 
 TASK [tailscale : Install tailscale] *******************************************
 changed: [iac-test]
+
+TASK [tailscale : Tailscale binary present] ************************************
+ok: [iac-test]
 
 TASK [tailscale : Tailscaled running] ******************************************
 skipping: [iac-test]
@@ -58,11 +63,17 @@ skipping: [iac-test]
 TASK [tailscale : Tailscale status] ********************************************
 skipping: [iac-test]
 
+TASK [tailscale : Tailscale backend state] *************************************
+skipping: [iac-test]
+
+TASK [tailscale : Write auth key file] *****************************************
+skipping: [iac-test]
+
 TASK [tailscale : Join tailnet] ************************************************
 skipping: [iac-test]
 
-RUNNING HANDLER [base : Restart ssh] *******************************************
-changed: [iac-test]
+TASK [tailscale : Remove auth key file] ****************************************
+skipping: [iac-test]
 
 PLAY [Docker and compose stacks] ***********************************************
 
@@ -87,12 +98,14 @@ changed: [iac-test] => (item={'name': 'demo'})
 TASK [homeserver : Demo compose file] ******************************************
 changed: [iac-test]
 
-TASK [homeserver : Validate compose files] *************************************
+TASK [homeserver : Stack directory present] ************************************
 ok: [iac-test] => (item={'name': 'demo'})
 
+TASK [homeserver : Validate compose files] *************************************
+ok: [iac-test] => (item=demo)
+
 TASK [homeserver : Stacks up] **************************************************
-changed: [iac-test] => (item={'name': 'demo'})
+changed: [iac-test] => (item=demo)
 
 PLAY RECAP *********************************************************************
-iac-test                   : ok=22   changed=15   unreachable=0    failed=0    skipped=4    rescued=0    ignored=0   
-
+iac-test                   : ok=25   changed=6    unreachable=0    failed=0    skipped=9    rescued=0    ignored=0

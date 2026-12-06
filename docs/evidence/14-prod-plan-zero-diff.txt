@@ -1,15 +1,69 @@
-$ terraform plan -detailed-exitcode -input=false
-module.cloudhost.proxmox_virtual_environment_container.this: Refreshing state... [id=102]
-module.workhub.proxmox_virtual_environment_container.this: Refreshing state... [id=101]
+# terraform plan on production with a privsep=1 read-only token (explicit PVEAuditor ACL), TLS verified with the Proxmox CA.
+# resources: no change. exit code 2 comes only from `Changes to Outputs` (guests output is new, state has none yet).
+# `Objects have changed outside of Terraform` = DHCP addresses moved, ipv4 is a computed attribute, not configuration.
+# export SSL_CERT_FILE=/etc/pve/pve-root-ca.pem; terraform plan -detailed-exitcode
 
-No changes. Your infrastructure matches the configuration.
+module.cloudhost.proxmox_virtual_environment_container.protected[0]: Refreshing state... [id=102]
+module.workhub.proxmox_virtual_environment_container.protected[0]: Refreshing state... [id=101]
 
-Terraform has compared your real infrastructure against your configuration
-and found no differences, so no changes are needed.
-exit code: 0
+Note: Objects have changed outside of Terraform
 
-$ pct list
-VMID       Status     Lock         Name                
-100        stopped                 hermes-agent        
-101        running                 workhub             
-102        running                 cloudhost           
+Terraform detected the following changes made outside of Terraform since the
+last "terraform apply" which may have affected this plan:
+
+  # module.cloudhost.proxmox_virtual_environment_container.protected[0] has changed
+  ~ resource "proxmox_virtual_environment_container" "protected" {
+        id                                   = "102"
+      ~ ipv4                                 = {
+          ~ "eth0"            = "192.168.0.104" -> "192.168.0.107"
+            # (5 unchanged elements hidden)
+        }
+        tags                                 = []
+        # (18 unchanged attributes hidden)
+
+        # (8 unchanged blocks hidden)
+    }
+
+  # module.workhub.proxmox_virtual_environment_container.protected[0] has changed
+  ~ resource "proxmox_virtual_environment_container" "protected" {
+        id                                   = "101"
+      ~ ipv4                                 = {
+          ~ "eth0"            = "192.168.0.102" -> "192.168.0.108"
+            # (9 unchanged elements hidden)
+        }
+        tags                                 = []
+        # (18 unchanged attributes hidden)
+
+        # (8 unchanged blocks hidden)
+    }
+
+
+Unless you have made equivalent changes to your configuration, or ignored the
+relevant attributes using ignore_changes, the following plan may include
+actions to undo or respond to these changes.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Changes to Outputs:
+  ~ guests = {
+      ~ cloudhost = null -> {
+          + hostname = "cloudhost"
+          + node     = "panhomelab"
+          + vm_id    = 102
+        }
+      ~ workhub   = null -> {
+          + hostname = "workhub"
+          + node     = "panhomelab"
+          + vm_id    = 101
+        }
+    }
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
+
+exit=2

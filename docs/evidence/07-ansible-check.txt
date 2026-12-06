@@ -1,15 +1,5 @@
-$ ansible-playbook -i inventories/sandbox/hosts.yml site.yml --check --diff
-/root/.venvs/iac/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
-[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
-Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
-
-6
-7 - name: Tailscale apt repo
-8   ansible.builtin.apt_repository:
-    ^ column 3
-
+# ansible-playbook site.yml --check --diff on a fresh sandbox guest (LXC 990), 2026-12-06
+# default inventory = sandbox, -e ansible_host=<dhcp ip of the new guest>; host key accepted once (accept-new)
 
 PLAY [Base hardening for every guest] ******************************************
 
@@ -17,8 +7,7 @@ TASK [Gathering Facts] *********************************************************
 ok: [iac-test]
 
 TASK [base : Install base packages] ********************************************
-Reading package lists...
-Building dependency tree...
+openssh-server is already the newest version (1:9.6p1-3ubuntu13.20).
 The following additional packages will be installed:
   libbrotli1 libcurl4t64 libldap-common libldap2 librtmp1 libssh-4
 Suggested packages:
@@ -26,7 +15,7 @@ Suggested packages:
 The following NEW packages will be installed:
   curl libbrotli1 libcurl4t64 libldap-common libldap2 librtmp1 libssh-4
   unattended-upgrades
-0 upgraded, 8 newly installed, 0 to remove and 0 not upgraded.
+0 upgraded, 8 newly installed, 0 to remove and 189 not upgraded.
 changed: [iac-test]
 
 TASK [base : Create admin user] ************************************************
@@ -37,7 +26,7 @@ skipping: [iac-test]
 
 TASK [base : SSH hardening drop-in] ********************************************
 --- before
-+++ after: /root/.ansible/tmp/ansible-local-917085rz6_ux1_/tmpq_9oo4yg/10-hardening.conf.j2
++++ after: ~/.ansible/tmp/…/tmpxn8ijy4z/10-hardening.conf.j2
 @@ -0,0 +1,6 @@
 +# Ansible managed
 +PermitRootLogin prohibit-password
@@ -50,7 +39,7 @@ changed: [iac-test]
 
 TASK [base : Unattended upgrades config] ***************************************
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
++++ after: ansible/roles/base/files/20auto-upgrades
 @@ -0,0 +1,2 @@
 +APT::Periodic::Update-Package-Lists "1";
 +APT::Periodic::Unattended-Upgrade "1";
@@ -60,8 +49,11 @@ changed: [iac-test]
 TASK [base : UFW default deny incoming] ****************************************
 changed: [iac-test]
 
-TASK [base : UFW allow ports] **************************************************
-changed: [iac-test] => (item=22)
+TASK [base : UFW allow ssh from trusted networks] ******************************
+changed: [iac-test] => (item=192.168.0.0/24)
+
+TASK [base : UFW allow extra ports] ********************************************
+skipping: [iac-test]
 
 TASK [base : UFW allow tailscale interface] ************************************
 changed: [iac-test]
@@ -69,19 +61,30 @@ changed: [iac-test]
 TASK [base : UFW enable] *******************************************************
 changed: [iac-test]
 
+TASK [tailscale : Python apt bindings for deb822_repository] *******************
+The following additional packages will be installed:
+  libzstd1 python3-chardet zstd
+The following NEW packages will be installed:
+  python3-chardet python3-debian zstd
+The following packages will be upgraded:
+  libzstd1
+1 upgraded, 3 newly installed, 0 to remove and 188 not upgraded.
+changed: [iac-test]
+
 TASK [tailscale : Tailscale apt key] *******************************************
 changed: [iac-test]
 
-TASK [tailscale : Tailscale apt repo] ******************************************
---- before: /dev/null
-+++ after: /etc/apt/sources.list.d/tailscale.list
-@@ -0,0 +1 @@
-+deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg] https://pkgs.tailscale.com/stable/ubuntu noble main
+TASK [tailscale : Remove legacy one-line source] *******************************
+ok: [iac-test]
 
-changed: [iac-test]
+TASK [tailscale : Tailscale apt repo] ******************************************
+skipping: [iac-test]
 
 TASK [tailscale : Install tailscale] *******************************************
 skipping: [iac-test]
+
+TASK [tailscale : Tailscale binary present] ************************************
+ok: [iac-test]
 
 TASK [tailscale : Tailscaled running] ******************************************
 skipping: [iac-test]
@@ -89,7 +92,16 @@ skipping: [iac-test]
 TASK [tailscale : Tailscale status] ********************************************
 skipping: [iac-test]
 
+TASK [tailscale : Tailscale backend state] *************************************
+skipping: [iac-test]
+
+TASK [tailscale : Write auth key file] *****************************************
+skipping: [iac-test]
+
 TASK [tailscale : Join tailnet] ************************************************
+skipping: [iac-test]
+
+TASK [tailscale : Remove auth key file] ****************************************
 skipping: [iac-test]
 
 RUNNING HANDLER [base : Restart ssh] *******************************************
@@ -101,13 +113,11 @@ TASK [Gathering Facts] *********************************************************
 ok: [iac-test]
 
 TASK [docker : Install docker from ubuntu repo] ********************************
-Reading package lists...
-Building dependency tree...
 The following additional packages will be installed:
   bridge-utils containerd dns-root-data dnsmasq-base git git-man libbrotli1
   libcurl3t64-gnutls liberror-perl libgdbm-compat4t64 libldap-common libldap2
-  libperl5.38t64 librtmp1 libssh-4 patch perl perl-modules-5.38 pigz runc
-  ubuntu-fan
+  libperl5.38t64 librtmp1 libssh-4 patch perl perl-base perl-modules-5.38 pigz
+  runc ubuntu-fan
 Suggested packages:
   ifupdown aufs-tools btrfs-progs cgroupfs-mount | cgroup-lite debootstrap
   docker-buildx docker-doc rinse zfs-fuse | zfsutils git-daemon-run
@@ -119,7 +129,9 @@ The following NEW packages will be installed:
   docker.io git git-man libbrotli1 libcurl3t64-gnutls liberror-perl
   libgdbm-compat4t64 libldap-common libldap2 libperl5.38t64 librtmp1 libssh-4
   patch perl perl-modules-5.38 pigz runc ubuntu-fan
-0 upgraded, 23 newly installed, 0 to remove and 0 not upgraded.
+The following packages will be upgraded:
+  perl-base
+1 upgraded, 23 newly installed, 0 to remove and 188 not upgraded.
 changed: [iac-test]
 
 TASK [docker : Docker service running] *****************************************
@@ -145,25 +157,27 @@ changed: [iac-test] => (item={'name': 'demo'})
 
 TASK [homeserver : Demo compose file] ******************************************
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/homeserver/files/demo-compose.yml
++++ after: ansible/roles/homeserver/files/demo-compose.yml
 @@ -0,0 +1,6 @@
 +services:
 +  whoami:
-+    image: traefik/whoami:v1.10
++    image: traefik/whoami:v1.10@sha256:1699d99cb4b9acc17f74ca670b3d8d0b7ba27c948b3445f0593b58ebece92f04
 +    ports:
 +      - "8080:80"
 +    restart: unless-stopped
 
 changed: [iac-test]
 
+TASK [homeserver : Stack directory present] ************************************
+ok: [iac-test] => (item={'name': 'demo'})
+
 TASK [homeserver : Validate compose files] *************************************
-skipping: [iac-test] => (item={'name': 'demo'}) 
+skipping: [iac-test] => (item=demo) 
 skipping: [iac-test]
 
 TASK [homeserver : Stacks up] **************************************************
-skipping: [iac-test] => (item={'name': 'demo'}) 
+skipping: [iac-test] => (item=demo) 
 skipping: [iac-test]
 
 PLAY RECAP *********************************************************************
-iac-test                   : ok=17   changed=14   unreachable=0    failed=0    skipped=9    rescued=0    ignored=0   
-
+iac-test                   : ok=20   changed=14   unreachable=0    failed=0    skipped=14   rescued=0    ignored=0

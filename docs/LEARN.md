@@ -1,6 +1,7 @@
 # LEARN: the ideas behind this repo
 
 Plain words first, the file that implements it second. Read top to bottom once, then use it as a glossary.
+Decisions with a real trade-off have their own short record in `docs/adr/`.
 
 ## 1. Infrastructure as code (IaC)
 
@@ -21,14 +22,14 @@ Two kinds of tool, used for two different jobs:
 
 - **Provider** = plugin that talks to one API. Here `bpg/proxmox` talks to the Proxmox REST API
   on port 8006. Pinned in `terraform/modules/lxc/versions.tf` and `.terraform.lock.hcl`
-  (the lock file pins exact version + checksums so CI and my laptop run the same plugin).
+  (the lock file pins exact version + checksums so CI and every workstation run the same plugin).
 - **Resource** = one thing to manage: `proxmox_virtual_environment_container` in
   `terraform/modules/lxc/main.tf`.
 - **Module** = a reusable function made of resources. `modules/lxc` takes `vm_id`, `hostname`,
   `cores`... and makes one LXC. `envs/sandbox` and `envs/prod` both call it, so a fix is made once.
 - **State** (`terraform.tfstate`) = Terraform's memory of "resource X in my code is VMID 990 in
   reality". Without it Terraform cannot know what it already made. It is gitignored because it
-  can contain secrets. See `docs/remote-state.md` and `scripts/state-backup.sh`.
+  can contain secrets. See `docs/remote-state.md` and `scripts/state-backup.sh` (encrypted backups with `age`).
 - **Plan** = dry run. Terraform reads reality (refresh), compares with code, prints what it
   would do: `+` create, `~` change in place, `-/+` replace (delete then create, dangerous),
   `-` destroy. Plan never changes anything.
@@ -39,12 +40,21 @@ Two kinds of tool, used for two different jobs:
 
 **Why "zero diff" is the goal for existing servers:** if the plan is empty, the code is an accurate
 description of the machine, so it is safe to use as documentation, and a later change shows up as
-a clean diff. I found 5 differences on the first plan (keyctl, console, description,
-timeout_start, vm_id) and fixed each in code, not by editing the server.
+a clean diff. The first plan showed 5 differences (keyctl, console, description,
+timeout_start, vm_id); each was fixed in code, not by editing the server.
 
 **`ignore_changes`** (in `modules/lxc/main.tf`): tells Terraform "don't compare this attribute".
 Used for things that only matter at creation (template, root ssh keys), and for two provider
 quirks of import. A way to be honest about what the code does not control, not a way to hide drift.
+
+**`prevent_destroy`** (`lifecycle` block, `envs/prod`): Terraform refuses any plan that would destroy or
+replace the resource. It is a seatbelt inside Terraform; the read-only token (section 3) is the real
+barrier. It has to be a literal in the resource, so `modules/lxc` holds two identical copies of the
+container resource and a variable picks one (`docs/adr/0006`).
+
+**Outputs after import:** `vm_id` is null in the resource after `terraform import`, so the module
+reads the id from `resource.id` instead (`tonumber(...id)`). A new output shows up in `plan` as
+`Changes to Outputs` until it is written to state once; resources stay unchanged.
 
 ## 3. Least-privilege API tokens
 
@@ -60,26 +70,37 @@ Lesson found by doing it: creating a guest checks permission on `/vms/<new id>` 
 in the pool, so a pool ACL alone gives `403 VM.Config.Options` (`evidence/02a`). The fix is one more
 ACL on the single test VMID, not a wider role. Setup commands: `docs/proxmox-user.md`.
 
+**Privilege separation (`--privsep 1`):** a token created with `--privsep 0` can do everything its user
+can. With `1` the token needs its own ACL entries, so a leaked token is limited to those. It needs one
+more command per path, and it was tested with this provider (`docs/proxmox-user.md`).
+
 Secrets live in `~/.config/panhomelab-iac/` (mode 600), are passed as `PROXMOX_VE_API_TOKEN`, and
 are in `.gitignore`. Nothing secret is in git history.
 
+**TLS to the API:** Proxmox signs its certificate with its own CA. Instead of switching verification off
+(`PROXMOX_VE_INSECURE=true`, which accepts any certificate), point Go at that CA:
+`SSL_CERT_FILE=/etc/pve/pve-root-ca.pem` (`docs/adr/0004`).
+
 ## 4. Ansible
 
-- **Inventory** (`ansible/inventories/*/hosts.yml`) = which machines and how to reach them.
+- **Inventory** (`ansible/inventories/*/hosts.yml`) = which machines and how to reach them. The default
+  (`ansible.cfg`) is the sandbox; production needs an explicit `-i inventories/prod-pct/hosts.yml`, so a
+  forgotten flag cannot reach the real guests (`docs/adr/0005`).
 - **Playbook** (`ansible/site.yml`) = which roles run on which groups.
 - **Role** (`ansible/roles/base|docker|tailscale|homeserver`) = a folder of tasks, defaults,
   templates for one concern. Small roles are easy to reuse and test.
 - **Module** = one step with a desired state: `apt: name=ufw state=present`. You declare the
   end state, not the commands.
 - **Idempotence** = running twice gives the same result and the second run changes nothing.
-  Proof: first run `changed=15`, second run `changed=0` (`evidence/08`, `evidence/09`).
+  Proof: a run that changes things, then a second run with `changed=0` (`evidence/08`, `evidence/09`).
   This is what makes it safe to run on a schedule or after every change.
 - **Check mode** (`--check --diff`) = dry run: each module reports what it *would* change, with
   a diff of files. Terraform's `plan` for Ansible. Used on the real servers (`docs/prod-check.md`).
   Caveats learned: a task that depends on an earlier real change (installing a package after adding
   its repo) cannot be simulated, so the roles skip those in check mode; and `command` tasks are
-  skipped in check mode unless marked `check_mode: false` (only a read-only
-  `docker compose config -q` is).
+  skipped in check mode unless marked `check_mode: false`. Only read-only probes get that flag
+  (`docker compose config -q`, `tailscale status --json`), and each one is guarded so it does not run
+  against something check mode did not create (a missing directory, a missing binary).
 - **Handlers** = tasks that run only when notified by a change (restart ssh when the sshd drop-in
   changed).
 - **Connection plugin** = how Ansible reaches the host. `inventories/prod-pct` uses
@@ -90,6 +111,14 @@ are in `.gitignore`. Nothing secret is in git history.
 servers showed the traps: workhub runs docker-ce so the role's `docker.io` would conflict, ufw is
 inactive and enabling default-deny next to docker could cut access, one stack dir doesn't exist.
 They are handled with variables in `inventories/prod-pct/group_vars`, not by editing the roles.
+Each switch controls one thing: `docker_install_packages` only the apt install, `docker_manage_service`
+and `docker_manage_users` the service and group, `tailscale_manage_repo` the apt source.
+
+**Connections and firewall:** SSH host keys are verified (`host_key_checking = true`; the sandbox accepts
+a new key once and then refuses a changed one, `docs/adr/0005`). UFW allows ssh only from
+`base_ufw_ssh_sources` (a LAN range) and from the `tailscale0` interface, not from everywhere.
+**Secrets on the command line:** `tailscale up --authkey KEY` would show KEY in `ps`; the role writes
+it to a 0600 file on tmpfs and passes `--auth-key=file:...`, then deletes the file.
 
 ## 5. CI for infrastructure
 
@@ -100,14 +129,27 @@ real server:
 | --- | --- | --- |
 | terraform | `fmt -check`, `validate`, `tflint` | style, wrong attribute names, unused variables |
 | ansible | `yamllint`, `ansible-lint` (production profile), `--syntax-check` | bad YAML, bad practice, broken playbooks |
-| trivy | `trivy config` | known misconfiguration patterns; fails on HIGH/CRITICAL |
+| trivy | `trivy fs --scanners misconfig,secret` | known misconfiguration patterns and committed secrets; fails on HIGH/CRITICAL |
 | plan | `terraform plan` on sandbox, PRs only | real drift, but only when secrets exist |
 
 **Why `plan` skips:** GitHub's runners cannot reach `192.168.x.x`/Proxmox on my home network, and I
 will not open the API to the internet for a CI job. The job checks whether the secrets exist and,
 if not, prints a notice and passes. With a self-hosted runner on the tailnet and the secrets added,
-the same job becomes a real plan. Honest limit: trivy has no rules for Proxmox, so a green scan
-means "nothing generic flagged", not "secure" (`evidence/18`).
+the same job becomes a real plan. Honest limits: trivy has no rules for Proxmox, so a green scan
+means "nothing generic flagged", not "secure"; the secret scan reads the working tree, not git history
+(`evidence/18`).
+
+**A gate that cannot fail is worth nothing.** The first version ran trivy with `--skip-check-update`,
+which in a fresh container loads zero rules, so it always passed. Now the rules are downloaded and
+`evidence/18` includes a negative control: an open security group and fake AWS keys in a temp folder
+make the same command exit 1.
+
+**Supply chain:** third-party code runs in CI, so versions are fixed. GitHub Actions are pinned to a commit
+SHA (a tag can be moved by its owner), pip tools to exact versions (`requirements.txt`), Ansible collections
+to exact versions (`ansible/requirements.yml`) and container images to a digest. Updating is a deliberate
+commit, not a surprise.
+
+`scripts/check-all.sh` runs the same checks on a workstation.
 
 ## 6. Decisions and why
 
@@ -118,9 +160,13 @@ means "nothing generic flagged", not "secure" (`evidence/18`).
 | Sandbox env with disposable LXC 990 | prove the module on the real node without risk | `envs/sandbox` |
 | Production is import + plan only, never apply | the guests hold real services; zero-diff plan is the deliverable | `envs/prod`, `docs/import.md` |
 | Separate read-only token for prod | a leaked or buggy run cannot change anything | `evidence/12` |
-| Local state + encrypted backup | single operator; pg backend would mean writing to the production database | `docs/remote-state.md` |
+| Local state + age-encrypted backup | single operator; pg backend would mean writing to the production database; age detects tampering, plain CBC does not | `docs/remote-state.md`, `docs/adr/0001` |
 | Ansible via `pct exec` for prod | no new keys inside production | `inventories/prod-pct` |
-| Check mode only on prod | see what would change, apply nothing | `docs/prod-check.md` |
+| Check mode only on prod | see what would change, apply nothing | `docs/prod-check.md`, `docs/adr/0003` |
+| Default inventory = sandbox | the command you type without thinking must be the harmless one | `ansible/ansible.cfg`, `docs/adr/0005` |
+| Verified TLS to Proxmox | `INSECURE=true` accepts any certificate; the CA file is enough | `docs/adr/0004` |
+| `prevent_destroy` on prod guests | a second layer behind the read-only token | `modules/lxc/main.tf`, `docs/adr/0006` |
+| Pinned actions, pip, collections, images | a moved tag or a new release cannot change CI or the roles silently | `ci.yml`, `requirements.txt` |
 
 ## 7. Glossary
 
@@ -131,3 +177,8 @@ means "nothing generic flagged", not "secure" (`evidence/18`).
 - **Blast radius**: how much can break if this goes wrong. Tokens and sandbox shrink it.
 - **PVEAuditor**: built-in Proxmox role with read-only rights.
 - **Lock file**: records exact provider versions so runs are repeatable.
+- **Authenticated encryption**: encryption that also detects modification (age, AES-GCM). Plain AES-CBC hides
+  the content but accepts a changed file.
+- **Privilege separation**: a token has its own ACLs instead of inheriting its user's.
+- **TOFU** (trust on first use): accept an SSH host key once, refuse it if it changes later.
+- **Pinning**: fixing a dependency to an exact version or hash.

@@ -1,13 +1,6 @@
-$ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1   # with prod vars
-[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
-[DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
-Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
-
-6
-7 - name: Tailscale apt repo
-8   ansible.builtin.apt_repository:
-    ^ column 3
-
+# ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1  (2026-12-06)
+# exit 0, failed=0, `pct list` identical before and after. Compared with the first tuned run the docker service/group
+# tasks now run on workhub (ok), and the tailscale apt key is no longer rewritten (tailscale_manage_repo: false).
 
 PLAY [Base hardening for every guest] ******************************************
 
@@ -26,7 +19,7 @@ Suggested packages:
   bsd-mailx needrestart powermgmt-base
 The following NEW packages will be installed:
   unattended-upgrades
-0 upgraded, 1 newly installed, 0 to remove and 49 not upgraded.
+0 upgraded, 1 newly installed, 0 to remove and 79 not upgraded.
 changed: [cloudhost]
 
 TASK [base : Create admin user] ************************************************
@@ -39,7 +32,7 @@ skipping: [cloudhost]
 
 TASK [base : SSH hardening drop-in] ********************************************
 --- before
-+++ after: /root/.ansible/tmp/ansible-local-2661674ia9612vq/tmpztszt8sw/10-hardening.conf.j2
++++ after: ~/.ansible/tmp/…/tmpo1ieo2nr/10-hardening.conf.j2
 @@ -0,0 +1,6 @@
 +# Ansible managed
 +PermitRootLogin prohibit-password
@@ -50,7 +43,7 @@ TASK [base : SSH hardening drop-in] ********************************************
 
 changed: [workhub]
 --- before
-+++ after: /root/.ansible/tmp/ansible-local-2661674ia9612vq/tmpqyhbs5cl/10-hardening.conf.j2
++++ after: ~/.ansible/tmp/…/tmpn5s6717u/10-hardening.conf.j2
 @@ -0,0 +1,6 @@
 +# Ansible managed
 +PermitRootLogin prohibit-password
@@ -63,14 +56,14 @@ changed: [cloudhost]
 
 TASK [base : Unattended upgrades config] ***************************************
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
++++ after: ansible/roles/base/files/20auto-upgrades
 @@ -0,0 +1,2 @@
 +APT::Periodic::Update-Package-Lists "1";
 +APT::Periodic::Unattended-Upgrade "1";
 
 changed: [workhub]
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
++++ after: ansible/roles/base/files/20auto-upgrades
 @@ -0,0 +1,2 @@
 +APT::Periodic::Update-Package-Lists "1";
 +APT::Periodic::Unattended-Upgrade "1";
@@ -81,10 +74,14 @@ TASK [base : UFW default deny incoming] ****************************************
 skipping: [workhub]
 skipping: [cloudhost]
 
-TASK [base : UFW allow ports] **************************************************
-skipping: [workhub] => (item=22) 
+TASK [base : UFW allow ssh from trusted networks] ******************************
+skipping: [workhub] => (item=192.168.0.0/16) 
 skipping: [workhub]
-skipping: [cloudhost] => (item=22) 
+skipping: [cloudhost] => (item=192.168.0.0/16) 
+skipping: [cloudhost]
+
+TASK [base : UFW allow extra ports] ********************************************
+skipping: [workhub]
 skipping: [cloudhost]
 
 TASK [base : UFW allow tailscale interface] ************************************
@@ -95,15 +92,31 @@ TASK [base : UFW enable] *******************************************************
 skipping: [workhub]
 skipping: [cloudhost]
 
+TASK [tailscale : Python apt bindings for deb822_repository] *******************
+skipping: [workhub]
+skipping: [cloudhost]
+
 TASK [tailscale : Tailscale apt key] *******************************************
-changed: [workhub]
-changed: [cloudhost]
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Remove legacy one-line source] *******************************
+skipping: [workhub]
+skipping: [cloudhost]
 
 TASK [tailscale : Tailscale apt repo] ******************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Refresh apt cache after repo change] *************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Install tailscale] *******************************************
 ok: [workhub]
 ok: [cloudhost]
 
-TASK [tailscale : Install tailscale] *******************************************
+TASK [tailscale : Tailscale binary present] ************************************
 ok: [workhub]
 ok: [cloudhost]
 
@@ -112,10 +125,22 @@ ok: [workhub]
 ok: [cloudhost]
 
 TASK [tailscale : Tailscale status] ********************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Tailscale backend state] *************************************
+ok: [workhub]
+ok: [cloudhost]
+
+TASK [tailscale : Write auth key file] *****************************************
 skipping: [workhub]
 skipping: [cloudhost]
 
 TASK [tailscale : Join tailnet] ************************************************
+skipping: [workhub]
+skipping: [cloudhost]
+
+TASK [tailscale : Remove auth key file] ****************************************
 skipping: [workhub]
 skipping: [cloudhost]
 
@@ -132,11 +157,10 @@ TASK [docker : Install docker from ubuntu repo] ********************************
 skipping: [workhub]
 
 TASK [docker : Docker service running] *****************************************
-skipping: [workhub]
+ok: [workhub]
 
 TASK [docker : Docker group members] *******************************************
-skipping: [workhub] => (item=pan) 
-skipping: [workhub]
+ok: [workhub] => (item=pan)
 
 TASK [homeserver : Check docker cli] *******************************************
 ok: [workhub]
@@ -147,15 +171,16 @@ ok: [workhub] => (item={'name': 'n8n-stack'})
 TASK [homeserver : Demo compose file] ******************************************
 skipping: [workhub]
 
-TASK [homeserver : Validate compose files] *************************************
+TASK [homeserver : Stack directory present] ************************************
 ok: [workhub] => (item={'name': 'n8n-stack'})
 
+TASK [homeserver : Validate compose files] *************************************
+ok: [workhub] => (item=n8n-stack)
+
 TASK [homeserver : Stacks up] **************************************************
-skipping: [workhub] => (item={'name': 'n8n-stack'}) 
+skipping: [workhub] => (item=n8n-stack) 
 skipping: [workhub]
 
 PLAY RECAP *********************************************************************
-cloudhost                  : ok=10   changed=6    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
-workhub                    : ok=14   changed=5    unreachable=0    failed=0    skipped=12   rescued=0    ignored=0   
-
-exit code: 0
+cloudhost                  : ok=11   changed=5    unreachable=0    failed=0    skipped=14   rescued=0    ignored=0   
+workhub                    : ok=18   changed=4    unreachable=0    failed=0    skipped=17   rescued=0    ignored=0

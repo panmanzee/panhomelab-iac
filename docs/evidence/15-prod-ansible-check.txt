@@ -1,7 +1,7 @@
 $ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1
 [WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
 [DEPRECATION WARNING]: ansible.builtin.apt_repository has been deprecated. Use deb822_repository instead. This feature will be removed from ansible-core version 2.25.
-Origin: /root/projects/panhomelab-iac/ansible/roles/tailscale/tasks/main.yml:8:3
+Origin: ansible/roles/tailscale/tasks/main.yml:8:3
 
 6
 7 - name: Tailscale apt repo
@@ -39,7 +39,7 @@ skipping: [cloudhost]
 
 TASK [base : SSH hardening drop-in] ********************************************
 --- before
-+++ after: /root/.ansible/tmp/ansible-local-2641712z97ng9ki/tmp4y1f4bf5/10-hardening.conf.j2
++++ after: ~/.ansible/tmp/…/tmp4y1f4bf5/10-hardening.conf.j2
 @@ -0,0 +1,6 @@
 +# Ansible managed
 +PermitRootLogin prohibit-password
@@ -50,7 +50,7 @@ TASK [base : SSH hardening drop-in] ********************************************
 
 changed: [workhub]
 --- before
-+++ after: /root/.ansible/tmp/ansible-local-2641712z97ng9ki/tmpeqvfvnwo/10-hardening.conf.j2
++++ after: ~/.ansible/tmp/…/tmpeqvfvnwo/10-hardening.conf.j2
 @@ -0,0 +1,6 @@
 +# Ansible managed
 +PermitRootLogin prohibit-password
@@ -63,14 +63,14 @@ changed: [cloudhost]
 
 TASK [base : Unattended upgrades config] ***************************************
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
++++ after: ansible/roles/base/files/20auto-upgrades
 @@ -0,0 +1,2 @@
 +APT::Periodic::Update-Package-Lists "1";
 +APT::Periodic::Unattended-Upgrade "1";
 
 changed: [workhub]
 --- before
-+++ after: /root/projects/panhomelab-iac/ansible/roles/base/files/20auto-upgrades
++++ after: ansible/roles/base/files/20auto-upgrades
 @@ -0,0 +1,2 @@
 +APT::Periodic::Update-Package-Lists "1";
 +APT::Periodic::Unattended-Upgrade "1";
@@ -129,7 +129,7 @@ ok: [workhub]
 TASK [docker : Install docker from ubuntu repo] ********************************
 [ERROR]: Task failed: Module failed: '/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60      --simulate install 'docker.io=29.1.3-0ubuntu3~24.04.2' 'docker-compose-v2=2.40.3+ds1-0ubuntu1~24.04.1'' failed: E: Error, pkgProblemResolver::Resolve generated breaks, this may be caused by held packages.
 
-Origin: /root/projects/panhomelab-iac/ansible/roles/docker/tasks/main.yml:1:3
+Origin: ansible/roles/docker/tasks/main.yml:1:3
 
 1 - name: Install docker from ubuntu repo
     ^ column 3

@@ -4,13 +4,16 @@ Everything below was run for real; the "expect" blocks are copied from `docs/evi
 Part A is safe anywhere. Part B needs a Proxmox node and touches only VMID 990.
 Part C only reads production.
 
-Needs: Proxmox VE 8/9, Terraform >= 1.6, Python venv with `ansible-core ansible-lint yamllint`,
-git. Heavy installs belong on a bigger machine than a small Proxmox host.
+Needs: Proxmox VE 8/9, Terraform >= 1.6, Python venv (`pip install -r requirements.txt`), docker for the
+trivy step, git. Heavy installs belong on a bigger machine than a small Proxmox host.
 
 ## Part A. Check the repo without any server
 
 ```bash
 git clone https://github.com/panmanzee/panhomelab-iac && cd panhomelab-iac
+scripts/check-all.sh        # everything below in one go (venv, tflint, trivy are fetched for you)
+
+# or step by step:
 terraform fmt -check -recursive terraform
 terraform -chdir=terraform/envs/sandbox init -backend=false && terraform -chdir=terraform/envs/sandbox validate
 tflint --init --config=.tflint.hcl && tflint --chdir=terraform/modules/lxc --config=$PWD/.tflint.hcl
@@ -19,12 +22,12 @@ cd ansible && ansible-galaxy collection install -r requirements.yml -p .ansible/
 ANSIBLE_COLLECTIONS_PATH=.ansible/collections ansible-lint
 ```
 
-Expect (evidence/00):
+Expect (evidence/00 and evidence/18):
 
 ```
-Success! The configuration is valid.
-ok (0 issues)
-Passed: 0 failure(s), 0 warning(s) ... Profile 'production' was required, and it passed.
+Success! The configuration is valid, but there were some validation warnings   # timeout_start is deprecated
+Passed: 0 failure(s), 0 warning(s) in 27 files processed of 29 encountered. Profile 'production' was required, and it passed.
+ALL CHECKS PASSED
 ```
 
 ## Part B. Sandbox: create, change, configure, destroy (VMID 990)
@@ -38,7 +41,8 @@ pveum user add terraform@pve
 pveum acl modify /pool/iac-sandbox --users terraform@pve --roles TerraformLXC
 pveum acl modify /vms/990          --users terraform@pve --roles TerraformLXC
 # plus storage, sdn and node ACLs from the doc
-pveum user token add terraform@pve tf --privsep 0     # copy the secret once, store it outside the repo
+pveum user token add terraform@pve tf --privsep 1     # copy the secret once, store it outside the repo
+# privsep 1: the token needs its own ACL entries, same paths with --tokens 'terraform@pve!tf'
 ```
 
 Prove the scope (evidence/05). All three must be 403:
@@ -55,7 +59,8 @@ If you skip the `/vms/990` ACL, apply fails with `403 ... (/vms/990, VM.Config.O
 ### B2. Plan, apply, re-plan
 
 ```bash
-export PROXMOX_VE_ENDPOINT=https://<node>:8006/ PROXMOX_VE_INSECURE=true
+export PROXMOX_VE_ENDPOINT=https://<node>:8006/
+export SSL_CERT_FILE=/etc/pve/pve-root-ca.pem        # copy the Proxmox CA from the node, no INSECURE flag
 export PROXMOX_VE_API_TOKEN='terraform@pve!tf=<secret>'
 cd terraform/envs/sandbox
 terraform init
@@ -68,6 +73,12 @@ Expect (evidence/02):
 ```
 Creation complete after 1m5s [id=990]
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+iac_test = {
+  "hostname" = "iac-test"
+  "vm_id" = 990
+}
 ```
 
 ```bash
@@ -81,7 +92,8 @@ exit=0
 
 ### B3. In-place change
 
-Set `memory_mb = 512` (was 256) in `envs/sandbox/main.tf`, `terraform apply`:
+`envs/sandbox/main.tf` already has `memory_mb = 512`. Change it (for example to 768) and `terraform apply`;
+the shape of the output below is the original 256 -> 512 run:
 
 ```
 ~ memory { ~ dedicated = 256 -> 512 }
@@ -93,20 +105,29 @@ Note "change", not "replace": the container was not rebuilt (evidence/06).
 
 ### B4. Ansible: check, apply, apply again
 
-Put your key in the guest (`pct push 990 ~/.ssh/id_rsa.pub /root/.ssh/authorized_keys`), set the
-IP in `ansible/inventories/sandbox/hosts.yml`.
+The guest needs an SSH server, python3 and your key:
+`pct push 990 ~/.ssh/id_rsa.pub /root/.ssh/authorized_keys`, then `pct exec 990 -- sh -c 'apt-get update && apt-get install -y openssh-server python3'`.
+The guest gets its address by DHCP: set it in `ansible/inventories/sandbox/hosts.yml` or pass
+`-e ansible_host=<ip>`. SSH host keys are verified. The first connection stores the key in
+`ansible/.ansible/known_hosts` (`accept-new`); after destroying and recreating the guest, delete the old
+entry or Ansible refuses the changed key: `ssh-keygen -R <ip> -f ansible/.ansible/known_hosts`.
 
 ```bash
-cd ansible && export ANSIBLE_COLLECTIONS_PATH=.ansible/collections
-ansible-playbook -i inventories/sandbox/hosts.yml site.yml --check --diff   # changed=14, nothing written
-ansible-playbook -i inventories/sandbox/hosts.yml site.yml                  # changed=15
-ansible-playbook -i inventories/sandbox/hosts.yml site.yml                  # run it again
+cd ansible && export ANSIBLE_COLLECTIONS_PATH=.ansible/collections && mkdir -p .ansible
+# no -i needed: the default inventory is the sandbox
+ansible-playbook site.yml --check --diff   # changed=14, nothing written (evidence/07)
+ansible-playbook site.yml                  # real run (evidence/08)
+ansible-playbook site.yml                  # run it again
 ```
 
-Expect on the last run (evidence/09): `ok=21 changed=0 failed=0`. That is idempotence.
+Expect on the last run (evidence/09): `ok=25 changed=0 failed=0`. That is idempotence.
 
 Verify inside (evidence/10): `ufw status verbose` shows `Status: active`, default deny incoming;
 `sshd -T` shows `passwordauthentication no`, `maxauthtries 3`; `docker ps` lists the demo container.
+UFW lists `22/tcp ALLOW 192.168.0.0/24` and `Anywhere on tailscale0`, not `22/tcp ALLOW Anywhere`.
+
+Optional state backup round trip (evidence/20): `scripts/state-backup.sh backup sandbox`, delete
+`terraform.tfstate`, `scripts/state-backup.sh restore sandbox`, then `terraform plan` shows `No changes`.
 
 ### B5. Destroy and prove it is gone
 
@@ -129,7 +150,8 @@ no vm-990 volume
 ```bash
 pveum user add terraform-ro@pve
 pveum acl modify / --users terraform-ro@pve --roles PVEAuditor
-pveum user token add terraform-ro@pve ro --privsep 0
+pveum user token add terraform-ro@pve ro --privsep 1
+pveum acl modify / --tokens 'terraform-ro@pve!ro' --roles PVEAuditor
 pveum user token permissions terraform-ro@pve ro --path /vms/101
 ```
 
@@ -140,24 +162,30 @@ none of `VM.Config*`, `VM.PowerMgmt`, `VM.Allocate` (count = 0, evidence/12).
 
 ```bash
 cd terraform/envs/prod
-export PROXMOX_VE_API_TOKEN='terraform-ro@pve!ro=<secret>' PROXMOX_VE_ENDPOINT=https://127.0.0.1:8006/ PROXMOX_VE_INSECURE=true
+export PROXMOX_VE_API_TOKEN='terraform-ro@pve!ro=<secret>' PROXMOX_VE_ENDPOINT=https://127.0.0.1:8006/
+export SSL_CERT_FILE=/etc/pve/pve-root-ca.pem
 terraform init
-terraform import module.workhub.proxmox_virtual_environment_container.this   panhomelab/101
-terraform import module.cloudhost.proxmox_virtual_environment_container.this panhomelab/102
+# prod uses the copy of the resource that has prevent_destroy (docs/adr/0006)
+terraform import 'module.workhub.proxmox_virtual_environment_container.protected[0]'   panhomelab/101
+terraform import 'module.cloudhost.proxmox_virtual_environment_container.protected[0]' panhomelab/102
 terraform plan -detailed-exitcode
 ```
 
-With the code as shipped:
+With the code as shipped (evidence/14): no resource is changed. The plan lists `Changes to Outputs`
+(the `guests` output now returns real ids) and exits with 2 until the outputs are stored in state once;
+that is a state-only write and is not done here.
 
 ```
-module.cloudhost.proxmox_virtual_environment_container.this: Refreshing state... [id=102]
-module.workhub.proxmox_virtual_environment_container.this: Refreshing state... [id=101]
-No changes. Your infrastructure matches the configuration.
+module.cloudhost.proxmox_virtual_environment_container.protected[0]: Refreshing state... [id=102]
+module.workhub.proxmox_virtual_environment_container.protected[0]: Refreshing state... [id=101]
+Changes to Outputs:
+  ~ guests = { ~ workhub = null -> { + vm_id = 101 ... } ... }
 ```
 
 Exercise: in `modules/lxc/variables.tf` set `keyctl` default and in `envs/prod/main.tf` remove
 `keyctl = true`. Plan again; you will see `~ keyctl = true -> false` on both guests. That is what
-drift looks like. Put it back. Never run `apply` here.
+drift looks like. Put it back. Never run `apply` here. Also try `prevent_destroy`: in `envs/prod` run
+`terraform plan -destroy`; it fails with `Instance cannot be destroyed`.
 
 ### C3. Ansible check on the real guests
 
@@ -165,6 +193,7 @@ drift looks like. Put it back. Never run `apply` here.
 cd ansible
 ansible-galaxy collection install -r requirements.yml -p .ansible/collections
 pip install paramiko                 # needed by the pct connection plugin
+ssh-keyscan 127.0.0.1 >> ~/.ssh/known_hosts   # verify the fingerprint; host key checking is on
 ssh root@127.0.0.1 true              # the Proxmox host must accept your key
 ANSIBLE_COLLECTIONS_PATH=.ansible/collections \
   ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --check --diff --forks 1
@@ -173,8 +202,8 @@ ANSIBLE_COLLECTIONS_PATH=.ansible/collections \
 Expect (evidence/16): exit code 0 and a recap like
 
 ```
-cloudhost : ok=10  changed=6 unreachable=0 failed=0 skipped=7
-workhub   : ok=14  changed=5 unreachable=0 failed=0 skipped=12
+cloudhost : ok=11  changed=5 unreachable=0 failed=0 skipped=14
+workhub   : ok=18  changed=4 unreachable=0 failed=0 skipped=17
 ```
 
 Then read `docs/prod-check.md` for why each remaining change is left unapplied. Compare with
@@ -184,7 +213,9 @@ evidence/15 (role defaults), which fails on workhub with
 ### C4. State backup round trip
 
 ```bash
-scripts/state-backup.sh backup prod
+sha1sum terraform/envs/prod/terraform.tfstate
+scripts/state-backup.sh backup prod                # age file in ~/backups/panhomelab-iac, mode 600
+cp terraform/envs/prod/terraform.tfstate /tmp/prod.bak    # keep a copy: a failed restore must not cost you the state
 rm terraform/envs/prod/terraform.tfstate
 scripts/state-backup.sh restore prod
 sha1sum terraform/envs/prod/terraform.tfstate     # same hash as before the delete
@@ -197,5 +228,5 @@ git switch -c try-ci && git commit --allow-empty -m "try ci" && git push -u orig
 ```
 
 Open a pull request. Five checks run: `ansible`, `terraform (sandbox)`, `terraform (prod)`,
-`trivy`, `plan`. `plan` ends green with the notice
+`trivy` (misconfig + secrets), `plan`. `plan` ends green with the notice
 `plan skipped, no PROXMOX_VE_* secrets` because the runner cannot reach your node.
