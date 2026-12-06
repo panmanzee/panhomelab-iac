@@ -116,7 +116,10 @@ and `docker_manage_users` the service and group, `tailscale_manage_repo` the apt
 
 **Connections and firewall:** SSH host keys are verified (`host_key_checking = true`; the sandbox accepts
 a new key once and then refuses a changed one, `docs/adr/0005`). UFW allows ssh only from
-`base_ufw_ssh_sources` (a LAN range) and from the `tailscale0` interface, not from everywhere.
+`base_ufw_ssh_sources` (default: the /24 of the LAN) and, on the `tailscale0` interface, only the ports in
+`base_ufw_tailscale_ports` (default: 22), not from everywhere. Docker-published ports bypass UFW, so the demo
+compose binds `127.0.0.1:8080:80`. The admin user is created only when `base_admin_keys` is set (password login is off, so
+a user without keys could not log in) and gets a validated NOPASSWD sudoers drop-in; a container test checks it.
 **Secrets on the command line:** `tailscale up --authkey KEY` would show KEY in `ps`; the role writes
 it to a 0600 file on tmpfs and passes `--auth-key=file:...`, then deletes the file.
 
@@ -130,12 +133,16 @@ real server:
 | terraform | `fmt -check`, `validate`, `tflint` | style, wrong attribute names, unused variables |
 | ansible | `yamllint`, `ansible-lint` (production profile), `--syntax-check` | bad YAML, bad practice, broken playbooks |
 | trivy | `trivy fs --scanners misconfig,secret` | known misconfiguration patterns and committed secrets; fails on HIGH/CRITICAL |
-| plan | `terraform plan` on sandbox, PRs only | real drift, but only when secrets exist |
+| tests | `terraform test` (mocked provider), `tests/state-backup.test.sh`, `tests/ansible-base.test.sh` | regressions in the module switch, the backup script and the base role |
+| plan | `terraform plan` on sandbox, PRs only | skipped by default; see below for what it can and cannot prove |
 
 **Why `plan` skips:** GitHub's runners cannot reach `192.168.x.x`/Proxmox on my home network, and I
 will not open the API to the internet for a CI job. The job checks whether the secrets exist and,
-if not, prints a notice and passes. With a self-hosted runner on the tailnet and the secrets added,
-the same job becomes a real plan. Honest limits: trivy has no rules for Proxmox, so a green scan
+if not, prints a notice and passes. A real drift check needs three things together: a self-hosted runner that can reach the API (set the repo
+variable `PLAN_RUNNER`), the `PROXMOX_VE_*` secrets, and the state. State is local and gitignored on purpose
+(`docs/adr/0001`), so a fresh checkout has none and `plan` would propose a create, not report drift. Until the
+state lives in a backend the runner can read (`docs/remote-state.md`), this job is a skip notice, not a drift
+detector; the plan evidence in `docs/evidence` comes from runs on the minipc. Honest limits: trivy has no rules for Proxmox, so a green scan
 means "nothing generic flagged", not "secure"; the secret scan reads the working tree, not git history
 (`evidence/18`).
 
@@ -160,7 +167,7 @@ commit, not a surprise.
 | Sandbox env with disposable LXC 990 | prove the module on the real node without risk | `envs/sandbox` |
 | Production is import + plan only, never apply | the guests hold real services; zero-diff plan is the deliverable | `envs/prod`, `docs/import.md` |
 | Separate read-only token for prod | a leaked or buggy run cannot change anything | `evidence/12` |
-| Local state + age-encrypted backup | single operator; pg backend would mean writing to the production database; age detects tampering, plain CBC does not | `docs/remote-state.md`, `docs/adr/0001` |
+| Local state + age-encrypted backup (backup needs only the public recipient) | single operator; pg backend would mean writing to the production database; age detects tampering, plain CBC does not | `docs/remote-state.md`, `docs/adr/0001` |
 | Ansible via `pct exec` for prod | no new keys inside production | `inventories/prod-pct` |
 | Check mode only on prod | see what would change, apply nothing | `docs/prod-check.md`, `docs/adr/0003` |
 | Default inventory = sandbox | the command you type without thinking must be the harmless one | `ansible/ansible.cfg`, `docs/adr/0005` |

@@ -124,7 +124,9 @@ Expect on the last run (evidence/09): `ok=25 changed=0 failed=0`. That is idempo
 
 Verify inside (evidence/10): `ufw status verbose` shows `Status: active`, default deny incoming;
 `sshd -T` shows `passwordauthentication no`, `maxauthtries 3`; `docker ps` lists the demo container.
-UFW lists `22/tcp ALLOW 192.168.0.0/24` and `Anywhere on tailscale0`, not `22/tcp ALLOW Anywhere`.
+UFW lists `22/tcp ALLOW 192.168.0.0/24` and `22/tcp on tailscale0`, not `22/tcp ALLOW Anywhere`. (The captured
+evidence/10 predates the tailscale0 restriction and still shows `Anywhere on tailscale0`; the role now limits it to
+`base_ufw_tailscale_ports`.)
 
 Optional state backup round trip (evidence/20): `scripts/state-backup.sh backup sandbox`, delete
 `terraform.tfstate`, `scripts/state-backup.sh restore sandbox`, then `terraform plan` shows `No changes`.

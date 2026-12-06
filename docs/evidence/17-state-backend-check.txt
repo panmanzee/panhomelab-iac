@@ -1,9 +1,8 @@
-$ pct exec 101 -- docker ps --filter name=postgres (read-only)
-postgres pgvector/pgvector:pg16-trixie 0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
-
-$ psql -c "select rolname, rolsuper, rolcreatedb from pg_roles where rolname !~ ^pg_" (read-only)
-astravel_app|f|f
-n8n|t|t
+# Read-only inspection of workhub's Postgres before rejecting the pg backend (2026-12-05). Details of the
+# database (published ports, role names) are intentionally left out of this public file.
+$ pct exec 101 -- psql -c "select count(*) filter (where rolsuper) as superusers from pg_roles where rolname !~ '^pg_'"
+result: exactly one login role is a superuser, and it belongs to another application that shares the database
+=> creating a state database + role would mean logging in as that production superuser
 
 $ ls ~/backups/panhomelab-iac (encrypted state backups)
 total 4

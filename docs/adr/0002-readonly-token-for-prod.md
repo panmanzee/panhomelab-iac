@@ -25,5 +25,7 @@ Tested with the bpg provider on 2026-12-06 (sandbox apply/destroy and prod plan)
 
 - A bug or a wrong command in `envs/prod` cannot change production: the API refuses.
 - Every new path needs an explicit ACL for the token (more setup, see `docs/proxmox-user.md`).
-- The two tokens that exist today were created with `--privsep 0` before this decision. They are
-  functionally safe (the users themselves are least-privilege) but should be rotated to privsep 1.
+- **Open item:** the two live tokens (`terraform@pve!tf`, `terraform-ro@pve!ro`) are still `--privsep 0`.
+  The decision and the docs describe privsep 1, which was tested with temporary tokens, but the live ones were
+  not rotated. Their users are least-privilege, so the exposure is limited, but a leaked token currently carries
+  everything its user can do. Rotation steps: `docs/proxmox-user.md` (State of the live tokens).

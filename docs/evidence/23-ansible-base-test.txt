@@ -1,0 +1,18 @@
+# tests/ansible-base.test.sh: base role converged in a throwaway ubuntu:24.04 container (PC, 2026-12-07)
+# covers: no keys -> no user + warning; key -> user + authorized_keys + sudoers (visudo-validated, 'sudo -n' works as the user); second run changed=0; sudo switch off
+$ bash tests/ansible-base.test.sh
+== 1. no keys: user must NOT be created, play still succeeds
+ok: [localhost] => 
+    msg: restart ssh
+PLAY RECAP *********************************************************************
+localhost                  : ok=6    changed=2    unreachable=0    failed=0    skipped=8    rescued=0    ignored=0   
+== 2. with a key: user, key, sudoers
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=3    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+/etc/sudoers.d/90-pan: parsed OK
+== 3. idempotent
+PLAY RECAP *********************************************************************
+localhost                  : ok=7    changed=0    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+== 4. base_admin_sudo_nopasswd=false: no sudoers drop-in is written
+localhost                  : ok=6    changed=0    unreachable=0    failed=0    skipped=7    rescued=0    ignored=0   
+ANSIBLE BASE TEST PASSED

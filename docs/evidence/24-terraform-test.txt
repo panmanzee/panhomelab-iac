@@ -1,0 +1,15 @@
+# terraform test, modules/lxc (mock_provider, no credentials, runs in CI), 2026-12-07
+$ terraform -chdir=terraform/modules/lxc test
+tests/lxc.tftest.hcl... in progress
+  run "default_uses_plain_copy"... pass
+  run "prevent_destroy_uses_protected_copy"... pass
+  run "inputs_reach_the_resource"... pass
+  run "vm_id_output_reads_resource_id"... pass
+  run "rejects_low_vm_id"... pass
+  run "rejects_zero_cores"... pass
+  run "rejects_bad_ipv4"... pass
+  run "accepts_static_cidr"... pass
+  run "rejects_bad_hostname"... pass
+tests/lxc.tftest.hcl... tearing down
+tests/lxc.tftest.hcl... pass
+Success! 9 passed, 0 failed.

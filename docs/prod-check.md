@@ -23,7 +23,7 @@ After both runs the apt lists on workhub still have their old mtime, so nothing 
 | finding | why it matters |
 | --- | --- |
 | docker role fails: `containerd.io : Conflicts: containerd` | workhub runs docker-ce from Docker's repo; the role's `docker.io` would break it. Now `docker_install_packages: false` in prod; the service and group tasks have their own switches (`docker_manage_service`, `docker_manage_users`) and still run, as the 2026-12-06 check shows. |
-| UFW would be enabled on workhub (`Status: inactive` today) | docker publishes ports around ufw and a default-deny could cut LAN access to n8n/postgres. Now `base_ufw_enabled: false` in prod. |
+| UFW would be enabled on workhub (`Status: inactive` today) | docker publishes ports around ufw and a default-deny could cut LAN access to the stacks. Now `base_ufw_enabled: false` in prod. |
 | `homepage/` stack dir would be created | it does not exist on workhub; the real stacks are n8n-stack, discord-bot, trading-bot, jev-decision-server. Prod vars list only `n8n-stack`. |
 | stack dirs would go 0775 -> 0755 | new `homeserver_stack_mode` variable, `0775` in prod. |
 

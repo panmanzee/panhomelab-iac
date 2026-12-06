@@ -1,26 +1,23 @@
-# scripts/state-backup.sh edge cases on a throwaway state dir ($T). Includes restoring the pre-age openssl backup.
-
-## backup (creates identity)
-new age identity written to $T/k/age.key - keep a copy outside this machine, backups are useless without it
--rw------- 1 root root 1808 Dec  6 23:45 $T/bk/x-20261206-234523.tfstate.tgz.age
-600 $T/k/age.key
-600 $T/bk/x-20261206-234523.tfstate.tgz.age
-## restore
-restored $T/bk/x-20261206-234523.tfstate.tgz.age into $T/st
-SAME_HASH
-## missing identity must abort
-age identity $T/k/age.key missing: cannot restore (not creating a new one)
-exit=1
-gone
-## tampered file must fail
-age: error: no identity matched any of the recipients
-age: report unexpected or unhelpful errors at https://filippo.io/age/report
-exit=1
-## legacy .enc restore into temp dir
-restored ~/backups/panhomelab-iac/prod-20261205-153301.tfstate.tgz.enc into $T/old
-exit=0
-total 12
--rw-r--r-- 1 root root 11209 Dec  5 15:16 terraform.tfstate
-## legacy key missing aborts
-legacy key $T/nokey missing: cannot restore (not creating a new one)
-exit=1
+# tests/state-backup.test.sh (run in CI with age installed), PC, 2026-12-07. Replaces the old manual transcript.
+$ bash tests/state-backup.test.sh
+ok   backup creates .age file
+ok   identity is mode 600
+ok   recipient .pub written
+ok   backup file is mode 600
+ok   round trip restores identical state
+ok   backup works without the secret identity
+ok   restore without identity fails
+ok   no identity was created behind our back
+ok   wrong identity fails
+ok   state untouched after failed restore
+ok   tampered file rejected
+ok   truncated file rejected
+ok   state untouched after tamper
+ok   legacy .enc restore works without age
+ok   legacy restore content identical
+ok   legacy restore without key fails
+ok   backup without age fails clearly
+ok   retention keeps 10 .age files
+ok   legacy .enc is kept
+ok   no args -> exit 2
+passed 20, failed 0

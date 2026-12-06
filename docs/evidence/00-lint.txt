@@ -1,4 +1,5 @@
-# scripts/check-all.sh on the PC (WSL), 2026-12-06. Same checks as CI.
+# scripts/check-all.sh on the PC (WSL), 2026-12-07. Same checks as CI (plus tests). Output trimmed of pcjob lines and pip/ansible deprecation noise.
+# Tests that ran in the same check-all.sh: terraform test (24), state-backup (21), base role container (23). Remaining validate warning: the provider deprecates timeout_start but still plans it on imported guests, so it stays in ignore_changes (docs/import.md).
 
 $ terraform fmt -check -recursive terraform
 
@@ -6,8 +7,8 @@ $ terraform -chdir=terraform/envs/sandbox validate
 [33m╷[0m[0m
 [33m│[0m [0m[1m[33mWarning: [0m[0m[1mDeprecated attribute[0m
 [33m│[0m [0m
-[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 75, in resource "proxmox_virtual_environment_container" "this":
-[33m│[0m [0m  75:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
+[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 77, in resource "proxmox_virtual_environment_container" "this":
+[33m│[0m [0m  77:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
 [33m│[0m [0m
 [33m│[0m [0mThe attribute "timeout_start" is deprecated. Refer to the provider
 [33m│[0m [0mdocumentation for details.
@@ -22,8 +23,8 @@ $ terraform -chdir=terraform/envs/prod validate
 [33m╷[0m[0m
 [33m│[0m [0m[1m[33mWarning: [0m[0m[1mDeprecated attribute[0m
 [33m│[0m [0m
-[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 75, in resource "proxmox_virtual_environment_container" "this":
-[33m│[0m [0m  75:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
+[33m│[0m [0m[0m  on ../../modules/lxc/main.tf line 77, in resource "proxmox_virtual_environment_container" "this":
+[33m│[0m [0m  77:     ignore_changes = [operating_system, initialization[0].user_account, [4mtimeout_start[0m, vm_id][0m
 [33m│[0m [0m
 [33m│[0m [0mThe attribute "timeout_start" is deprecated. Refer to the provider
 [33m│[0m [0mdocumentation for details.
@@ -34,14 +35,14 @@ $ terraform -chdir=terraform/envs/prod validate
 validation warnings as shown above.
 [0m
 
-$ tflint --init --config=.tflint.hcl
+$ tflint --init --config=/root/projects/panhomelab-iac/.tflint.hcl
 All plugins are already installed
 
-$ tflint --chdir=terraform/modules/lxc --config=.tflint.hcl -f compact
+$ tflint --chdir=terraform/modules/lxc --config=/root/projects/panhomelab-iac/.tflint.hcl -f compact
 
-$ tflint --chdir=terraform/envs/sandbox --config=.tflint.hcl -f compact
+$ tflint --chdir=terraform/envs/sandbox --config=/root/projects/panhomelab-iac/.tflint.hcl -f compact
 
-$ tflint --chdir=terraform/envs/prod --config=.tflint.hcl -f compact
+$ tflint --chdir=terraform/envs/prod --config=/root/projects/panhomelab-iac/.tflint.hcl -f compact
 
 $ yamllint -s .
 
@@ -61,11 +62,33 @@ $ ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
 
 playbook: site.yml
 
-$ docker run --rm -v .:/src -w /src aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs terraform/envs/prod/.terraform --skip-dirs terraform/envs/sandbox/.terraform --skip-dirs ansible/.ansible .
-2026-12-06T17:03:13Z	INFO	[misconfig] Misconfiguration scanning is enabled
-2026-12-06T17:03:13Z	INFO	[misconfig] Need to update the built-in checks
-2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/prod"
-2026-12-06T17:03:22Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/sandbox"
-2026-12-06T17:03:22Z	INFO	Detected config files	num=2
+$ docker run --rm -v /root/projects/panhomelab-iac:/src -w /src aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs terraform/envs/prod/.terraform --skip-dirs terraform/envs/sandbox/.terraform --skip-dirs ansible/.ansible .
+2026-12-06T18:32:38Z	INFO	[misconfig] Misconfiguration scanning is enabled
+2026-12-06T18:32:38Z	INFO	[checks-client] Need to update the checks bundle
+2026-12-06T18:32:38Z	INFO	[checks-client] Downloading the checks bundle...
+234.57 KiB / 234.57 KiB [--------------------------------------------------------->] 100.00% ? p/s ?234.57 KiB / 234.57 KiB [--------------------------------------------------------->] 100.00% ? p/s ?234.57 KiB / 234.57 KiB [--------------------------------------------] 100.00% 1020.07 KiB p/s 400ms2026-12-06T18:32:41Z	INFO	[secret] Secret scanning is enabled
+2026-12-06T18:32:41Z	INFO	[secret] If your scanning is slow, please try '--scanners misconfig' to disable secret scanning
+2026-12-06T18:32:41Z	INFO	[secret] Please see https://trivy.dev/docs/v0.77/guide/scanner/secret#recommendation for faster secret detection
+2026-12-06T18:32:44Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/prod"
+2026-12-06T18:32:44Z	INFO	[terraform scanner] Scanning root module	file_path="terraform/envs/sandbox"
+2026-12-06T18:32:44Z	WARN	[pip] Unable to find python `site-packages` directory. License detection is skipped.	err="unable to find path to Python executable"
+2026-12-06T18:32:44Z	INFO	Number of language-specific files	num=1
+2026-12-06T18:32:44Z	INFO	Detected config files	num=2
+
+Report Summary
+
+┌────────────────────────┬───────────┬───────────────────┬─────────┐
+│         Target         │   Type    │ Misconfigurations │ Secrets │
+├────────────────────────┼───────────┼───────────────────┼─────────┤
+│ requirements.txt       │    pip    │         -         │    -    │
+├────────────────────────┼───────────┼───────────────────┼─────────┤
+│ terraform/envs/prod    │ terraform │         0         │    -    │
+├────────────────────────┼───────────┼───────────────────┼─────────┤
+│ terraform/envs/sandbox │ terraform │         0         │    -    │
+└────────────────────────┴───────────┴───────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
 
 ALL CHECKS PASSED

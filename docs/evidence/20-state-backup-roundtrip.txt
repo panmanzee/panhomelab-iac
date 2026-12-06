@@ -1,20 +1,19 @@
-# scripts/state-backup.sh (age) on the real sandbox state, 2026-12-06
+# scripts/state-backup.sh (age) on the real sandbox state, 2026-12-07. Backup reads only the .pub recipient.
 
 $ scripts/state-backup.sh backup sandbox
--rw------- 1 root root 3119 Dec  6 23:45 ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age
+-rw------- 1 root root 2177 Dec  7 01:34 ~/backups/panhomelab-iac/sandbox-20261207-013433.tfstate.tgz.age
 
-$ file/permissions
+$ file permissions
 600 ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age
+600 ~/backups/panhomelab-iac/sandbox-20261207-013433.tfstate.tgz.age
 600 ~/.config/panhomelab-iac/state.age.key
-$ head -c 40 backup (age header, ciphertext)
+600 ~/.config/panhomelab-iac/state.age.key.pub
+
+$ head -c 22 backup   # age header, then ciphertext
 age-encryption.org/v1
 
-sha1 before: 11d9efcddf5ab4d949bd372c7c3dbdf28e9d468d  -
-$ rm terraform.tfstate   # simulate loss
-$ scripts/state-backup.sh restore sandbox
-restored ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age into ~/projects/panhomelab-iac/terraform/envs/sandbox
-sha1 after:  11d9efcddf5ab4d949bd372c7c3dbdf28e9d468d  -
 
-$ terraform plan -detailed-exitcode (sandbox, state restored)
-No changes. Your infrastructure matches the configuration.
-exit=0
+sha256 before: 807a19b16fd62f87424f3d6fa9c6eaf6f4f372855fbf9c852cdfc50d78fd40b3  -
+$ scripts/state-backup.sh restore sandbox
+restored ~/backups/panhomelab-iac/sandbox-20261207-013433.tfstate.tgz.age into /root/projects/panhomelab-iac/terraform/envs/sandbox
+sha256 after:  807a19b16fd62f87424f3d6fa9c6eaf6f4f372855fbf9c852cdfc50d78fd40b3  -
