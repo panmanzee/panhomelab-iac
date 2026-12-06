@@ -3,6 +3,9 @@ base_admin_keys: []
 base_ssh_permit_root_login: prohibit-password
 # no /dev/net/tun in the test guest, install only
 tailscale_manage_service: false
+# the test guest is managed over the LAN
+base_ufw_ssh_sources:
+  - 192.168.0.0/24
 homeserver_root: /opt/homeserver
 homeserver_stacks_up: true
 homeserver_stacks:

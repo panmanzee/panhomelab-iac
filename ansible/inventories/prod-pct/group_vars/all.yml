@@ -5,4 +5,5 @@ tailscale_manage_service: true
 
 # real guests differ from a fresh install, see docs/prod-check.md
 base_ufw_enabled: false          # ufw is inactive on workhub; docker publishes ports behind it
-docker_install_packages: false   # workhub runs docker-ce + containerd.io, docker.io conflicts
+docker_install_packages: false   # workhub runs docker-ce + containerd.io, docker.io conflicts (service + group still managed)
+tailscale_manage_repo: false     # repo was set up by hand; do not rewrite live apt sources

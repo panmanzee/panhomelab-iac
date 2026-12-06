@@ -1,5 +1,0 @@
-homeserver_root: /home/pan/homeserver
-homeserver_stacks_up: true
-homeserver_stacks:
-  - name: n8n-stack
-  - name: homepage

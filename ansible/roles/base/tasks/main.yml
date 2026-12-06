@@ -44,7 +44,16 @@
     default: deny
   when: base_ufw_enabled
 
-- name: UFW allow ports
+- name: UFW allow ssh from trusted networks
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    src: "{{ item }}"
+  loop: "{{ base_ufw_ssh_sources }}"
+  when: base_ufw_enabled
+
+- name: UFW allow extra ports
   community.general.ufw:
     rule: allow
     port: "{{ item }}"

@@ -9,5 +9,9 @@ base_packages:
   - ca-certificates
 base_ssh_permit_root_login: prohibit-password
 base_ufw_enabled: true
-base_ufw_allow_ports:
-  - "22"
+# ssh is NOT open to the world: only these source networks (and tailscale0, see tasks).
+# Default is the home LAN; set to [] when the guest is only managed over tailscale.
+base_ufw_ssh_sources:
+  - 192.168.0.0/16
+# extra ports open to everyone (published services); empty on purpose
+base_ufw_allow_ports: []

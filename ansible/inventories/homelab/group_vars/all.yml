@@ -1,4 +1,0 @@
-base_admin_user: pan
-base_admin_keys: []  # add public keys here
-base_ssh_permit_root_login: prohibit-password
-tailscale_manage_service: true
