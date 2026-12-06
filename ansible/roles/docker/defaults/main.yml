@@ -1,4 +1,8 @@
-docker_install_packages: true  # false when docker is already there from another repo (docker-ce)
+# false when docker is already there from another repo (docker-ce): the role then
+# skips only the apt install, service and group handling still run
+docker_install_packages: true
+docker_manage_service: true
+docker_manage_users: true
 docker_packages:
   - docker.io
   - docker-compose-v2

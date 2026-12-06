@@ -12,12 +12,13 @@
     name: docker
     state: started
     enabled: true
-  when: docker_install_packages and not (ansible_check_mode and docker_install is changed)
+  # in check mode a package that would be installed has no unit yet
+  when: docker_manage_service and not (ansible_check_mode and docker_install is changed)
 
 - name: Docker group members
   ansible.builtin.user:
     name: "{{ item }}"
     groups: docker
     append: true
-  when: docker_install_packages and not (ansible_check_mode and docker_install is changed)
+  when: docker_manage_users and not (ansible_check_mode and docker_install is changed)
   loop: "{{ docker_users }}"
