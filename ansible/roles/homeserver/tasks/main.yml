@@ -17,20 +17,34 @@
     mode: "0644"
   when: homeserver_stacks | selectattr('name', 'equalto', homeserver_demo_stack) | list | length > 0
 
+# in check mode the directories above are not created, so only touch what exists
+- name: Stack directory present
+  ansible.builtin.stat:
+    path: "{{ homeserver_root }}/{{ item.name }}"
+  loop: "{{ homeserver_stacks }}"
+  register: homeserver_stack_dirs
+
 - name: Validate compose files
   ansible.builtin.command:
     cmd: docker compose config -q
-    chdir: "{{ homeserver_root }}/{{ item.name }}"
-  loop: "{{ homeserver_stacks }}"
+    chdir: "{{ homeserver_root }}/{{ item.item.name }}"
+  loop: "{{ homeserver_stack_dirs.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
   changed_when: false
   check_mode: false
-  when: homeserver_docker_bin.stat.exists
+  when:
+    - homeserver_docker_bin.stat.exists
+    - item.stat.exists
 
 - name: Stacks up
   community.docker.docker_compose_v2:
-    project_src: "{{ homeserver_root }}/{{ item.name }}"
+    project_src: "{{ homeserver_root }}/{{ item.item.name }}"
     state: present
-  loop: "{{ homeserver_stacks }}"
+  loop: "{{ homeserver_stack_dirs.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
   when:
     - homeserver_stacks_up
     - homeserver_docker_bin.stat.exists
+    - item.stat.exists
