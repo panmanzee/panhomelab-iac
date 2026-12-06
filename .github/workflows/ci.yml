@@ -25,6 +25,11 @@ jobs:
         run: terraform -chdir=${{ matrix.dir }} init -backend=false -input=false
       - name: validate
         run: terraform -chdir=${{ matrix.dir }} validate
+      - name: module tests (mocked provider, no credentials)
+        if: matrix.dir == 'terraform/envs/sandbox'
+        run: |
+          terraform -chdir=terraform/modules/lxc init -backend=false -input=false
+          terraform -chdir=terraform/modules/lxc test
       - uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4
         with:
           tflint_version: v0.55.1
@@ -62,6 +67,17 @@ jobs:
           ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
           ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
 
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: state-backup.sh (round trip, missing/wrong key, tampered file, legacy restore)
+        run: bash tests/state-backup.test.sh
+      - name: base role converge in a container (admin user, key, sudoers, idempotent)
+        run: bash tests/ansible-base.test.sh
+
   trivy:
     runs-on: ubuntu-latest
     steps:
@@ -70,14 +86,19 @@ jobs:
       - name: trivy misconfig + secret scan (HIGH, CRITICAL fail the job)
         run: |
           docker run --rm -v "$PWD:/src" -w /src \
-            aquasec/trivy:0.58.1@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 .
 
   plan:
-    # real plan needs the Proxmox API, which only exists on the home network.
-    # Without the secrets (forks, hosted runners) the job reports a skip and passes.
+    # Honest scope: this job is only a real drift check when ALL of these hold:
+    #   1. a self-hosted runner that can reach the Proxmox API (repo variable PLAN_RUNNER, e.g. "self-hosted"),
+    #   2. the PROXMOX_VE_* secrets,
+    #   3. the sandbox state on that runner. State is local and gitignored by design (docs/adr/0001),
+    #      so a fresh checkout has none and `plan` would show a create, not drift.
+    # Without them (forks, hosted runners) the job only reports a skip and passes; the real
+    # evidence of plan/apply is docs/evidence, not this job.
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.PLAN_RUNNER || 'ubuntu-latest' }}
     env:
       PROXMOX_VE_ENDPOINT: ${{ secrets.PROXMOX_VE_ENDPOINT }}
       PROXMOX_VE_API_TOKEN: ${{ secrets.PROXMOX_VE_API_TOKEN }}
@@ -96,6 +117,8 @@ jobs:
           fi
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         if: steps.gate.outputs.run == 'true'
+        with:
+          terraform_version: 1.17.3
       - name: plan sandbox
         if: steps.gate.outputs.run == 'true'
         working-directory: terraform/envs/sandbox
