@@ -1,0 +1,26 @@
+# scripts/state-backup.sh edge cases on a throwaway state dir ($T). Includes restoring the pre-age openssl backup.
+
+## backup (creates identity)
+new age identity written to $T/k/age.key - keep a copy outside this machine, backups are useless without it
+-rw------- 1 root root 1808 Dec  6 23:45 $T/bk/x-20261206-234523.tfstate.tgz.age
+600 $T/k/age.key
+600 $T/bk/x-20261206-234523.tfstate.tgz.age
+## restore
+restored $T/bk/x-20261206-234523.tfstate.tgz.age into $T/st
+SAME_HASH
+## missing identity must abort
+age identity $T/k/age.key missing: cannot restore (not creating a new one)
+exit=1
+gone
+## tampered file must fail
+age: error: no identity matched any of the recipients
+age: report unexpected or unhelpful errors at https://filippo.io/age/report
+exit=1
+## legacy .enc restore into temp dir
+restored ~/backups/panhomelab-iac/prod-20261205-153301.tfstate.tgz.enc into $T/old
+exit=0
+total 12
+-rw-r--r-- 1 root root 11209 Dec  5 15:16 terraform.tfstate
+## legacy key missing aborts
+legacy key $T/nokey missing: cannot restore (not creating a new one)
+exit=1

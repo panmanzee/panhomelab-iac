@@ -3,14 +3,32 @@
 **Decision: local state + encrypted backup. No remote backend yet.**
 
 The `terraform.tfstate` files are gitignored (state can hold secrets and ids). They are
-saved with `scripts/state-backup.sh`, which encrypts them with AES-256 (`openssl enc`,
-key file `~/.config/panhomelab-iac/state.key`, mode 600) into `~/backups/panhomelab-iac/`
-and keeps the last 10. Restore was tested: sha1 of the restored file equals the original.
+saved with `scripts/state-backup.sh`, which encrypts them with [age](https://github.com/FiloSottile/age)
+(authenticated encryption: a changed or truncated file does not decrypt) into
+`~/backups/panhomelab-iac/` and keeps the last 10. The identity is
+`~/.config/panhomelab-iac/state.age.key` (mode 600); keep a copy off the machine. Restore was tested:
+sha1 of the restored file equals the original, `restore` aborts when the key is missing and never creates
+a new one (`evidence/20`, `evidence/21`). Decision record: [adr/0001](adr/0001-local-encrypted-state.md).
 
 ```
 scripts/state-backup.sh backup prod
 scripts/state-backup.sh restore prod          # latest backup, or pass a file as 3rd arg
 ```
+
+`age` is one static binary (`~/.local/bin/age`, `age-keygen`; release tarball from GitHub).
+
+### Old backups (openssl, until 2026-12-05)
+
+Files named `<env>-<timestamp>.tfstate.tgz.enc` were written with `openssl enc -aes-256-cbc -pbkdf2` and
+the key `~/.config/panhomelab-iac/state.key`. They are not deleted. `restore` detects the `.enc` suffix
+and decrypts them with that key (also tested, `evidence/21`). Manual equivalent:
+
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -pass file:$HOME/.config/panhomelab-iac/state.key \
+  -in prod-20261205-153301.tfstate.tgz.enc | tar -xzf -
+```
+
+CBC has no integrity check, which is why new backups use age. Keep `state.key` until the last `.enc` file is retired.
 
 ## Why not the options I looked at
 

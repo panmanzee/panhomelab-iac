@@ -1,0 +1,20 @@
+# scripts/state-backup.sh (age) on the real sandbox state, 2026-12-06
+
+$ scripts/state-backup.sh backup sandbox
+-rw------- 1 root root 3119 Dec  6 23:45 ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age
+
+$ file/permissions
+600 ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age
+600 ~/.config/panhomelab-iac/state.age.key
+$ head -c 40 backup (age header, ciphertext)
+age-encryption.org/v1
+
+sha1 before: 11d9efcddf5ab4d949bd372c7c3dbdf28e9d468d  -
+$ rm terraform.tfstate   # simulate loss
+$ scripts/state-backup.sh restore sandbox
+restored ~/backups/panhomelab-iac/sandbox-20261206-234515.tfstate.tgz.age into ~/projects/panhomelab-iac/terraform/envs/sandbox
+sha1 after:  11d9efcddf5ab4d949bd372c7c3dbdf28e9d468d  -
+
+$ terraform plan -detailed-exitcode (sandbox, state restored)
+No changes. Your infrastructure matches the configuration.
+exit=0
