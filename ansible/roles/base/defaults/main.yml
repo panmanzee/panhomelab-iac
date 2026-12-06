@@ -1,5 +1,9 @@
 base_admin_user: pan
 base_admin_keys: []
+# create the admin user (needs base_admin_keys, otherwise it is skipped with a warning)
+base_manage_admin: true
+# NOPASSWD sudo for that user; there is no password, so without it sudo cannot work
+base_admin_sudo_nopasswd: true
 base_packages:
   - ufw
   - unattended-upgrades
@@ -9,9 +13,12 @@ base_packages:
   - ca-certificates
 base_ssh_permit_root_login: prohibit-password
 base_ufw_enabled: true
-# ssh is NOT open to the world: only these source networks (and tailscale0, see tasks).
-# Default is the home LAN; set to [] when the guest is only managed over tailscale.
+# ssh is NOT open to the world: only these source networks (and tailscale0, see below).
+# Default is the /24 of the home LAN; set to [] when the guest is only managed over tailscale.
 base_ufw_ssh_sources:
-  - 192.168.0.0/16
+  - 192.168.0.0/24
+# ports reachable over tailscale0; ssh only by default, add service ports explicitly
+base_ufw_tailscale_ports:
+  - "22"
 # extra ports open to everyone (published services); empty on purpose
 base_ufw_allow_ports: []

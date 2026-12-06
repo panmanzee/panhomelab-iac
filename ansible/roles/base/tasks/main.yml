@@ -5,20 +5,41 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Create admin user
-  ansible.builtin.user:
-    name: "{{ base_admin_user }}"
-    groups: sudo
-    append: true
-    shell: /bin/bash
-    create_home: true
+# The admin user only makes sense with a key: password auth is off, so a user without
+# keys could neither log in nor sudo. No keys -> no user, and a warning instead.
+- name: Admin user needs keys
+  ansible.builtin.debug:
+    msg: "base_manage_admin is on but base_admin_keys is empty: user {{ base_admin_user }} is NOT created"
+  when: base_manage_admin and (base_admin_keys | length == 0)
 
-- name: Authorized keys for admin user
-  ansible.posix.authorized_key:
-    user: "{{ base_admin_user }}"
-    key: "{{ item }}"
-    state: present
-  loop: "{{ base_admin_keys }}"
+- name: Admin user with keys and sudo
+  when: base_manage_admin and (base_admin_keys | length > 0)
+  block:
+    - name: Create admin user
+      ansible.builtin.user:
+        name: "{{ base_admin_user }}"
+        groups: sudo
+        append: true
+        shell: /bin/bash
+        create_home: true
+
+    - name: Authorized keys for admin user
+      ansible.posix.authorized_key:
+        user: "{{ base_admin_user }}"
+        key: "{{ item }}"
+        state: present
+      loop: "{{ base_admin_keys }}"
+
+    # no password is set (key-only login), so sudo needs NOPASSWD to be usable at all
+    - name: Sudoers drop-in for admin user
+      ansible.builtin.copy:
+        content: "{{ base_admin_user }} ALL=(ALL) NOPASSWD:ALL\n"
+        dest: "/etc/sudoers.d/90-{{ base_admin_user }}"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+      when: base_admin_sudo_nopasswd
 
 - name: SSH hardening drop-in
   ansible.builtin.template:
@@ -61,11 +82,14 @@
   loop: "{{ base_ufw_allow_ports }}"
   when: base_ufw_enabled
 
-- name: UFW allow tailscale interface
+- name: UFW allow tailscale interface (only these ports)
   community.general.ufw:
     rule: allow
     interface: tailscale0
     direction: in
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ base_ufw_tailscale_ports }}"
   when: base_ufw_enabled
 
 - name: UFW enable

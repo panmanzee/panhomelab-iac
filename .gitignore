@@ -19,3 +19,4 @@ token.json
 *.retry
 .ansible/
 *tfplan*
+terraform/modules/**/.terraform.lock.hcl

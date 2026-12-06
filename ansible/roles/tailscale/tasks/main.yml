@@ -13,6 +13,7 @@
       ansible.builtin.get_url:
         url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.noarmor.gpg"
         dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        checksum: "sha256:{{ tailscale_apt_key_sha256 }}"
         mode: "0644"
 
     # deb822 .sources file; the old one-line tailscale.list (if any) would duplicate it

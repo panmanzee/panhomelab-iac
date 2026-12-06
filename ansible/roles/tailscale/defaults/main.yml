@@ -5,3 +5,6 @@ tailscale_manage_repo: true
 tailscale_up_args: "--ssh"
 # tailscale_authkey: set from ansible-vault, never in git
 tailscale_authkey_file: /run/tailscale-authkey   # tmpfs, removed right after `tailscale up`
+# sha256 of the published apt signing key (same file for jammy and noble); a changed key
+# fails the download instead of being trusted blindly. Update it deliberately on rotation.
+tailscale_apt_key_sha256: 3e03dacf222698c60b8e2f990b809ca1b3e104de127767864284e6c228f1fb39

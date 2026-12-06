@@ -17,10 +17,11 @@
     mode: "0644"
   when: homeserver_stacks | selectattr('name', 'equalto', homeserver_demo_stack) | list | length > 0
 
-# in check mode the directories above are not created, so only touch what exists
-- name: Stack directory present
+# in check mode the directories above are not created, and a stack that is not cloned yet
+# leaves an empty directory: only touch stacks that have a compose file
+- name: Stack compose file present
   ansible.builtin.stat:
-    path: "{{ homeserver_root }}/{{ item.name }}"
+    path: "{{ homeserver_root }}/{{ item.name }}/docker-compose.yml"
   loop: "{{ homeserver_stacks }}"
   register: homeserver_stack_dirs
 
