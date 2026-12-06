@@ -6,11 +6,21 @@ variable "node_name" {
 variable "vm_id" {
   description = "VMID of the container"
   type        = number
+
+  validation {
+    condition     = var.vm_id >= 100 && var.vm_id <= 999999999 && floor(var.vm_id) == var.vm_id
+    error_message = "vm_id must be an integer between 100 and 999999999 (Proxmox VMIDs start at 100)."
+  }
 }
 
 variable "hostname" {
   description = "Container hostname"
   type        = string
+
+  validation {
+    condition     = can(regex("^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$", var.hostname))
+    error_message = "hostname must be a valid DNS label (letters, digits, hyphens; max 63 characters)."
+  }
 }
 
 variable "description" {
@@ -46,18 +56,33 @@ variable "cores" {
   description = "CPU cores"
   type        = number
   default     = 1
+
+  validation {
+    condition     = var.cores >= 1 && floor(var.cores) == var.cores
+    error_message = "cores must be a whole number of at least 1."
+  }
 }
 
 variable "memory_mb" {
   description = "RAM in MB"
   type        = number
   default     = 512
+
+  validation {
+    condition     = var.memory_mb >= 16
+    error_message = "memory_mb must be at least 16 (Proxmox minimum)."
+  }
 }
 
 variable "swap_mb" {
   description = "Swap in MB"
   type        = number
   default     = 512
+
+  validation {
+    condition     = var.swap_mb >= 0
+    error_message = "swap_mb must not be negative."
+  }
 }
 
 variable "disk_datastore" {
@@ -70,6 +95,11 @@ variable "disk_size_gb" {
   description = "Rootfs size in GB"
   type        = number
   default     = 4
+
+  validation {
+    condition     = var.disk_size_gb >= 1
+    error_message = "disk_size_gb must be at least 1."
+  }
 }
 
 variable "bridge" {
@@ -82,6 +112,11 @@ variable "ipv4_address" {
   description = "dhcp or CIDR"
   type        = string
   default     = "dhcp"
+
+  validation {
+    condition     = var.ipv4_address == "dhcp" || var.ipv4_address == "manual" || can(cidrhost(var.ipv4_address, 0))
+    error_message = "ipv4_address must be \"dhcp\", \"manual\" or an IPv4 CIDR such as 192.168.0.50/24."
+  }
 }
 
 variable "ipv4_gateway" {

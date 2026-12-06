@@ -70,8 +70,10 @@ resource "proxmox_virtual_environment_container" "this" {
 
   lifecycle {
     # template + keys only matter at create time; imported guests have none.
-    # timeout_start is a client-side wait, not a Proxmox setting; vm_id is left
-    # null in state by `terraform import` (the id is the real identity).
+    # timeout_start is a client-side wait, not a Proxmox setting. The provider deprecated it
+    # (validate warns) but still plans `+ timeout_start = 300` on imported guests, so it
+    # must stay ignored until the provider drops it. vm_id is left null in state by
+    # `terraform import` (the id is the real identity).
     ignore_changes = [operating_system, initialization[0].user_account, timeout_start, vm_id]
   }
 }
@@ -145,8 +147,10 @@ resource "proxmox_virtual_environment_container" "protected" {
     # production guests: terraform refuses any plan that destroys or replaces them
     prevent_destroy = true
     # template + keys only matter at create time; imported guests have none.
-    # timeout_start is a client-side wait, not a Proxmox setting; vm_id is left
-    # null in state by `terraform import` (the id is the real identity).
+    # timeout_start is a client-side wait, not a Proxmox setting. The provider deprecated it
+    # (validate warns) but still plans `+ timeout_start = 300` on imported guests, so it
+    # must stay ignored until the provider drops it. vm_id is left null in state by
+    # `terraform import` (the id is the real identity).
     ignore_changes = [operating_system, initialization[0].user_account, timeout_start, vm_id]
   }
 }
