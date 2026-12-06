@@ -1,3 +1,7 @@
 tailscale_manage_service: true
+# false when the repo is already configured by hand (prod guests): the role then
+# only installs the package and handles the service
+tailscale_manage_repo: true
 tailscale_up_args: "--ssh"
 # tailscale_authkey: set from ansible-vault, never in git
+tailscale_authkey_file: /run/tailscale-authkey   # tmpfs, removed right after `tailscale up`

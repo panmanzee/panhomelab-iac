@@ -1,44 +1,110 @@
-- name: Tailscale apt key
-  ansible.builtin.get_url:
-    url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.noarmor.gpg"
-    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
-    mode: "0644"
+- name: Repo handling
+  when: tailscale_manage_repo
+  block:
+    - name: Python apt bindings for deb822_repository
+      ansible.builtin.apt:
+        name: python3-debian
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      register: tailscale_pydeb
 
-- name: Tailscale apt repo
-  ansible.builtin.apt_repository:
-    repo: >-
-      deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg]
-      https://pkgs.tailscale.com/stable/ubuntu {{ ansible_facts['distribution_release'] }} main
-    filename: tailscale
-    state: present
-  register: tailscale_repo
+    - name: Tailscale apt key
+      ansible.builtin.get_url:
+        url: "https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.noarmor.gpg"
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        mode: "0644"
+
+    # deb822 .sources file; the old one-line tailscale.list (if any) would duplicate it
+    - name: Remove legacy one-line source
+      ansible.builtin.file:
+        path: /etc/apt/sources.list.d/tailscale.list
+        state: absent
+
+    - name: Tailscale apt repo
+      ansible.builtin.deb822_repository:
+        name: tailscale
+        types: deb
+        uris: https://pkgs.tailscale.com/stable/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: main
+        signed_by: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        state: present
+      # python3-debian is not there yet on a fresh host in check mode
+      when: not (ansible_check_mode and tailscale_pydeb is changed)
+      register: tailscale_repo
+
+    # needed before the install task below in the same run, a handler would fire too late
+    - name: Refresh apt cache after repo change  # noqa: no-handler
+      ansible.builtin.apt:
+        update_cache: true
+      when: tailscale_repo is changed
 
 - name: Install tailscale
   ansible.builtin.apt:
     name: tailscale
     state: present
-  # repo is not really added in check mode
-  when: not (ansible_check_mode and tailscale_repo is changed)
+    update_cache: true
+    cache_valid_time: 3600
+  # in check mode the repo is not really added (or its task was skipped), so the package cannot be resolved
+  when: >-
+    not (ansible_check_mode and tailscale_manage_repo
+         and ((tailscale_repo | default({})) is changed or (tailscale_repo | default({})) is skipped))
+
+# read-only probe, so it also runs in check mode
+- name: Tailscale binary present
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: tailscale_bin
 
 - name: Tailscaled running
   ansible.builtin.service:
     name: tailscaled
     state: started
     enabled: true
-  when: tailscale_manage_service
+  when: tailscale_manage_service and tailscale_bin.stat.exists
 
 - name: Tailscale status
   ansible.builtin.command: tailscale status --json
   register: tailscale_status
   changed_when: false
   failed_when: false
-  when: tailscale_manage_service
+  check_mode: false
+  when: tailscale_manage_service and tailscale_bin.stat.exists
 
-- name: Join tailnet
-  ansible.builtin.command: "tailscale up --authkey {{ tailscale_authkey }} {{ tailscale_up_args }}"
-  no_log: true
-  changed_when: true
+# stdout is not JSON when the daemon is down, so parse only if it looks like JSON
+- name: Tailscale backend state
+  ansible.builtin.set_fact:
+    tailscale_backend_state: >-
+      {{ ((tailscale_status.stdout | from_json).BackendState | default(''))
+         if (tailscale_status.stdout | default('') | trim).startswith('{') else '' }}
+  when: tailscale_manage_service and tailscale_bin.stat.exists
+
+- name: Join tailnet if not connected
   when:
     - tailscale_manage_service
+    - tailscale_bin.stat.exists
     - tailscale_authkey is defined
-    - (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running'
+    - tailscale_backend_state | default('') != 'Running'
+  block:
+    # the key goes through a 0600 file, not through `tailscale up --authkey ...`,
+    # so it never shows up in `ps` or the process list
+    - name: Write auth key file
+      ansible.builtin.copy:
+        content: "{{ tailscale_authkey }}"
+        dest: "{{ tailscale_authkey_file }}"
+        mode: "0600"
+        owner: root
+        group: root
+      no_log: true
+
+    - name: Join tailnet
+      ansible.builtin.command:
+        argv: "{{ ['tailscale', 'up', '--auth-key=file:' ~ tailscale_authkey_file] + tailscale_up_args.split() }}"
+      no_log: true
+      changed_when: true
+  always:
+    - name: Remove auth key file
+      ansible.builtin.file:
+        path: "{{ tailscale_authkey_file }}"
+        state: absent
