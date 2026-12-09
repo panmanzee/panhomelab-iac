@@ -1,0 +1,2 @@
+/sys/class/hwmon/hwmon0/name acpitz
+/sys/class/hwmon/hwmon1/name coretemp

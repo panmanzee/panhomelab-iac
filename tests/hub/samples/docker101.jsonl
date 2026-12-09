@@ -1,0 +1,26 @@
+{"Names": "monitoring-grafana-1", "Image": "grafana/grafana:13.3.3", "State": "running", "Status": "Up 3 hours (healthy)"}
+{"Names": "monitoring-cadvisor-1", "Image": "ghcr.io/google/cadvisor:v0.61.1", "State": "running", "Status": "Up 3 hours (healthy)"}
+{"Names": "monitoring-prometheus-1", "Image": "prom/prometheus:v3.16.0", "State": "running", "Status": "Up 3 hours (healthy)"}
+{"Names": "monitoring-backup-age-1", "Image": "busybox:1.38.0", "State": "running", "Status": "Up 3 hours"}
+{"Names": "monitoring-pve-exporter-1", "Image": "prompve/prometheus-pve-exporter:3.12.0", "State": "running", "Status": "Up 3 hours"}
+{"Names": "monitoring-docker-proxy-1", "Image": "tecnativa/docker-socket-proxy:0.3", "State": "running", "Status": "Up 3 hours"}
+{"Names": "n8n", "Image": "n8nio/n8n:latest", "State": "running", "Status": "Up 10 days"}
+{"Names": "rag-api", "Image": "n8n-stack-rag-api", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "newsfeed-api", "Image": "n8n-stack-newsfeed-api", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "kanjidojo", "Image": "n8n-stack-kanjidojo", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "postgres", "Image": "pgvector/pgvector:pg16-trixie", "State": "running", "Status": "Up 10 days"}
+{"Names": "zbx-web", "Image": "zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "zbx-server", "Image": "zabbix/zabbix-server-pgsql:alpine-7.0-latest", "State": "running", "Status": "Up 10 days"}
+{"Names": "zbx-db", "Image": "postgres:16-alpine", "State": "running", "Status": "Up 10 days"}
+{"Names": "astr-shot-app", "Image": "astr-shot:tmp", "State": "exited", "Status": "Exited (255) 6 weeks ago"}
+{"Names": "astr-test-pg", "Image": "postgres:16", "State": "exited", "Status": "Exited (255) 6 weeks ago"}
+{"Names": "sms-gateway", "Image": "n8n-stack-sms-gateway", "State": "running", "Status": "Up 10 days"}
+{"Names": "discord-bot", "Image": "discord-bot-discord-bot", "State": "running", "Status": "Up 10 days"}
+{"Names": "actual-importer", "Image": "n8n-stack-actual-importer", "State": "running", "Status": "Up 10 days"}
+{"Names": "jev-decision-server", "Image": "jev-decision-server-jev-decision-server", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "vaultwarden", "Image": "vaultwarden/server:1.37.2", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "homepage", "Image": "ghcr.io/gethomepage/homepage:v2.2.0", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "adguard", "Image": "adguard/adguardhome:v0.107.79", "State": "running", "Status": "Up 10 days"}
+{"Names": "dockerproxy", "Image": "tecnativa/docker-socket-proxy:0.3", "State": "running", "Status": "Up 10 days"}
+{"Names": "uptime-kuma", "Image": "louislam/uptime-kuma:1.23.17", "State": "running", "Status": "Up 10 days (healthy)"}
+{"Names": "actual", "Image": "actualbudget/actual-server:26.9.0", "State": "running", "Status": "Up 10 days"}

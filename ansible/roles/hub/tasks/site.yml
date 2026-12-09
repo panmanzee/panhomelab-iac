@@ -1,0 +1,125 @@
+- name: Check docker cli
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: hub_docker_bin
+
+- name: Directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ hub_owner }}"
+    group: "{{ hub_owner }}"
+    mode: "0755"
+  loop:
+    - "{{ hub_root }}"
+    - "{{ hub_root }}/site"
+    - "{{ hub_root }}/data"
+
+- name: Static site files
+  ansible.builtin.copy:
+    src: site/
+    dest: "{{ hub_root }}/site/"
+    owner: "{{ hub_owner }}"
+    group: "{{ hub_owner }}"
+    mode: "0644"
+
+- name: Nginx config
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ hub_root }}/nginx.conf"
+    owner: "{{ hub_owner }}"
+    group: "{{ hub_owner }}"
+    mode: "0644"
+  notify: Restart hub
+
+- name: Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ hub_root }}/docker-compose.yml"
+    owner: "{{ hub_owner }}"
+    group: "{{ hub_owner }}"
+    mode: "0644"
+    validate: docker compose -f %s config -q
+  when: hub_docker_bin.stat.exists
+
+# before the first real run the directory does not exist (also true in check mode), nothing to compare against
+- name: Compose file present
+  ansible.builtin.stat:
+    path: "{{ hub_root }}/docker-compose.yml"
+  register: hub_compose_file
+
+- name: Stack up
+  community.docker.docker_compose_v2:
+    project_src: "{{ hub_root }}"
+    state: present
+  when:
+    - hub_up
+    - hub_docker_bin.stat.exists
+    - hub_compose_file.stat.exists
+
+# tailnet only via tailscale serve, never published on the internet
+- name: Tailscale serve status
+  ansible.builtin.command: tailscale serve status --json
+  register: hub_ts_serve
+  changed_when: false
+  check_mode: false
+  when: hub_tailscale_serve_port | int > 0
+
+- name: Parse tailscale serve status
+  ansible.builtin.set_fact:
+    hub_ts_json: "{{ (hub_ts_serve.stdout | trim | length > 0) | ternary(hub_ts_serve.stdout | from_json, {}) }}"
+    hub_ts_port_re: ":{{ hub_tailscale_serve_port | int }}$"
+    hub_ts_expected_proxy: "http://127.0.0.1:{{ hub_port | int }}"
+  when: hub_tailscale_serve_port | int > 0
+
+- name: Extract tailscale serve entries for hub port
+  ansible.builtin.set_fact:
+    hub_ts_funnel_hits: >-
+      {{
+        hub_ts_json.AllowFunnel | default({}, true) | dict2items
+        | selectattr('key', 'search', hub_ts_port_re)
+        | selectattr('value', 'equalto', true)
+        | list
+      }}
+    hub_ts_web_entries: >-
+      {{
+        hub_ts_json.Web | default({}, true) | dict2items
+        | selectattr('key', 'search', hub_ts_port_re)
+        | list
+      }}
+  when: hub_tailscale_serve_port | int > 0
+
+- name: Assert the hub port is tailnet only (AllowFunnel off) with the expected backend proxy
+  ansible.builtin.assert:
+    that:
+      - hub_ts_funnel_hits | length == 0
+      - >-
+        (hub_ts_web_entries | length == 0) or
+        (
+          (hub_ts_web_proxies | length > 0) and
+          (hub_ts_web_proxies | reject('equalto', hub_ts_expected_proxy) | list | length == 0)
+        )
+    fail_msg: >-
+      Tailscale serve on port {{ hub_tailscale_serve_port }} has an unexpected configuration
+      (AllowFunnel={{ hub_ts_funnel_hits }}, proxies={{ hub_ts_web_proxies }})
+  vars:
+    hub_ts_web_proxies: >-
+      {{
+        hub_ts_web_entries
+        | map(attribute='value')
+        | map(attribute='Handlers', default={})
+        | map('default', {}, true)
+        | map('dict2items')
+        | flatten
+        | map(attribute='value')
+        | map(attribute='Proxy', default='')
+        | list
+      }}
+  when: hub_tailscale_serve_port | int > 0
+
+- name: Tailscale serve in front of hub
+  ansible.builtin.command: "tailscale serve --bg --https={{ hub_tailscale_serve_port }} http://127.0.0.1:{{ hub_port }}"
+  changed_when: true
+  when:
+    - hub_tailscale_serve_port | int > 0
+    - hub_ts_web_entries | length == 0

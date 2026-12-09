@@ -1,0 +1,11 @@
+galaxy_info:
+  author: panmanzee
+  description: Homelab Hub static status page on compose and host collector timer on Proxmox
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+    - name: Debian
+      versions: [bookworm]
+dependencies: []

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homelab Hub</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="app-window">
+    <header class="titlebar">
+      <div class="title-left">
+        <svg class="mascot" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+          <circle cx="9" cy="9" r="4" fill="#8b5e3c"/>
+          <circle cx="23" cy="9" r="4" fill="#8b5e3c"/>
+          <ellipse cx="16" cy="17" rx="11" ry="10" fill="#a97954"/>
+          <ellipse cx="16" cy="20" rx="6.5" ry="4.8" fill="#8b5e3c"/>
+          <circle cx="11.5" cy="14.5" r="1.4" fill="#1b1b1d"/>
+          <circle cx="20.5" cy="14.5" r="1.4" fill="#1b1b1d"/>
+          <circle cx="12" cy="14" r="0.45" fill="#e8e8ea"/>
+          <circle cx="21" cy="14" r="0.45" fill="#e8e8ea"/>
+          <ellipse cx="16" cy="18.2" rx="1.7" ry="1.1" fill="#2d1f16"/>
+          <path d="M14.3 20.4 Q16 21.8 17.7 20.4" fill="none" stroke="#2d1f16" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="9.2" cy="18" r="1.6" fill="#e2728f" opacity="0.55"/>
+          <circle cx="22.8" cy="18" r="1.6" fill="#e2728f" opacity="0.55"/>
+        </svg>
+        <span class="app-title">Homelab Hub</span>
+        <span class="title-host" id="title-host"></span>
+      </div>
+      <div class="title-right">
+        <span class="chip chip-warn hidden" id="stale-chip">data is stale</span>
+        <span class="chip chip-muted" id="pc-chip">PC 🎮 --</span>
+        <span class="updated-at" id="updated-at">Loading...</span>
+      </div>
+    </header>
+
+    <div class="window-body">
+      <nav class="sidebar" aria-label="Sections">
+        <button type="button" class="nav-btn active" data-target="sec-overview">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <span class="nav-label">Overview</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-services">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="6" rx="1.5"/>
+            <rect x="3" y="14" width="18" height="6" rx="1.5"/>
+            <circle cx="7" cy="7" r="1"/>
+            <circle cx="7" cy="17" r="1"/>
+          </svg>
+          <span class="nav-label">Services</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-storage">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="6" rx="8" ry="3"/>
+            <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6"/>
+            <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>
+          </svg>
+          <span class="nav-label">Storage</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-skills">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 4.8L19 10l-4.8 2.2L12 17l-2.2-4.8L5 10l4.8-2.2z"/>
+          </svg>
+          <span class="nav-label">Skills</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-jobs">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3 2"/>
+          </svg>
+          <span class="nav-label">Jobs</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-ci">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="6" cy="6" r="2.5"/>
+            <circle cx="18" cy="18" r="2.5"/>
+            <circle cx="6" cy="18" r="2.5"/>
+            <path d="M6 8.5v7M8.5 18h7"/>
+          </svg>
+          <span class="nav-label">CI</span>
+        </button>
+        <button type="button" class="nav-btn" data-target="sec-backups">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/>
+            <path d="M9.5 12.2l1.8 1.8 3.5-3.8"/>
+          </svg>
+          <span class="nav-label">Backups</span>
+        </button>
+      </nav>
+
+      <main class="main-col">
+        <div class="main-scroll" id="main-scroll">
+          <section class="panel" id="sec-services"></section>
+          <section class="panel" id="sec-storage"></section>
+          <section class="panel" id="sec-skills"></section>
+          <section class="panel" id="sec-jobs"></section>
+          <section class="panel" id="sec-ci"></section>
+          <section class="panel" id="sec-backups"></section>
+        </div>
+
+        <section class="panel log-panel" id="sec-log">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <svg class="title-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+              <h2 class="panel-title">Process Log</h2>
+            </div>
+            <div class="log-controls">
+              <input type="search" id="log-search" class="input-compact" placeholder="Search log" aria-label="Search log">
+              <select id="log-filter" class="select-compact" aria-label="Filter log">
+                <option value="all">All</option>
+                <option value="service">Services</option>
+                <option value="job">Jobs</option>
+                <option value="ci">CI</option>
+                <option value="backup">Backups</option>
+                <option value="collector">Collector</option>
+              </select>
+            </div>
+          </div>
+          <div class="log-list" id="log-list"></div>
+        </section>
+      </main>
+
+      <aside class="overview-col" id="sec-overview">
+        <div class="overview-heading">Overview</div>
+        <section class="panel" id="ov-host"></section>
+        <section class="panel" id="ov-summary"></section>
+        <section class="panel" id="ov-quota"></section>
+        <section class="panel" id="ov-links"></section>
+      </aside>
+    </div>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>

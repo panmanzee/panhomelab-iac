@@ -1,0 +1,12 @@
+# managed by ansible (role hub)
+[Unit]
+Description=Run Homelab Hub collector every {{ hub_interval }}
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ hub_interval }}
+RandomizedDelaySec=20
+Persistent=false
+
+[Install]
+WantedBy=timers.target

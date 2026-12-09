@@ -20,3 +20,7 @@ token.json
 .ansible/
 *tfplan*
 terraform/modules/**/.terraform.lock.hcl
+
+# python
+__pycache__/
+*.pyc

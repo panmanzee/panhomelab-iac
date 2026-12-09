@@ -1,0 +1,22 @@
+# static status site on the docker guest (group hub_hosts)
+hub_root: /home/pan/homeserver/hub
+hub_owner: pan
+hub_up: false                     # true = docker compose up (off by default so --check on a new host is harmless)
+hub_port: 8010                    # loopback only
+hub_tailscale_serve_port: 0       # 0 = do not touch tailscale serve; prod inventory sets 8448 (tailnet only)
+hub_image: nginxinc/nginx-unprivileged:1.30.4-alpine@sha256:adf5042a17f4ecdd200c595fa9ffd1be37efb18f89a830bd1a00e4ab4d59d42c
+hub_mem: 32m
+
+# collector systemd timer on the Proxmox host (group proxmox_hosts)
+hub_collector_dir: /usr/local/lib/homelab-hub
+hub_state_dir: /var/lib/homelab-hub
+hub_push_ct: 101
+hub_push_path: /home/pan/homeserver/hub/data/data.json
+hub_paas_ct: 0                    # 0 = none
+hub_tailnet_host: workhub.example.ts.net
+hub_pc_host: ""                   # empty = skip PC check
+hub_pc_port: 22
+hub_public_extra_hosts: []
+hub_github_user: ""               # empty = skip CI section
+hub_links: []
+hub_interval: 5min

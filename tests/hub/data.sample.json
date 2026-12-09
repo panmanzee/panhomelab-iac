@@ -1,0 +1,216 @@
+{
+  "generated_at": "2026-12-09T23:50:00+07:00",
+  "collector": {
+    "seconds": 4.82,
+    "errors": []
+  },
+  "host": {
+    "hostname": "panhomelab",
+    "uptime_s": 941000,
+    "load": [0.42, 0.55, 0.61],
+    "cpu_pct": 12.5,
+    "cpu_count": 4,
+    "mem": {
+      "total": 8200000000,
+      "used": 4800000000,
+      "available": 3400000000
+    },
+    "swap": {
+      "total": 10260000000,
+      "used": 2570000000
+    },
+    "temp_c": 51.0,
+    "guests": [
+      {"vmid": 100, "name": "hermes-agent", "status": "stopped", "type": "lxc"},
+      {"vmid": 101, "name": "workhub", "status": "running", "type": "lxc"},
+      {"vmid": 102, "name": "cloudhost", "status": "running", "type": "lxc"}
+    ]
+  },
+  "storage": {
+    "disks": [
+      {
+        "name": "sda",
+        "size": 500107862016,
+        "model": "ST500LM021-1KJ152",
+        "rota": true,
+        "parts": [
+          {"name": "sda1", "size": 1031168, "fstype": null, "mount": null},
+          {"name": "sda2", "size": 1073741824, "fstype": "vfat", "mount": "/boot/efi"},
+          {"name": "sda3", "size": 499033054720, "fstype": "LVM2_member", "mount": null}
+        ]
+      },
+      {
+        "name": "zram0",
+        "size": 2052550656,
+        "model": null,
+        "rota": false,
+        "parts": []
+      }
+    ],
+    "pvesm": [
+      {"name": "local", "type": "dir", "status": "active", "total": 100861726720, "used": 58635620352, "avail": 37055369216, "pct": 58.13},
+      {"name": "local-lvm", "type": "lvmthin", "status": "active", "total": 363151228928, "used": 59229965312, "avail": 303921262592, "pct": 16.31}
+    ],
+    "pvs": [
+      {"pv": "/dev/sda3", "vg": "pve", "size": 499029901312, "free": 17184063488}
+    ],
+    "lvs": [
+      {"lv": "data", "vg": "pve", "size": 363151228928, "data_pct": 16.31, "meta_pct": 1.05, "pool": null, "vmid": null},
+      {"lv": "root", "vg": "pve", "size": 103079215104, "data_pct": null, "meta_pct": null, "pool": null, "vmid": null},
+      {"lv": "vm-100-disk-0", "vg": "pve", "size": 8589934592, "data_pct": null, "meta_pct": null, "pool": "data", "vmid": 100},
+      {"lv": "vm-101-disk-0", "vg": "pve", "size": 64424509440, "data_pct": 56.77, "meta_pct": null, "pool": "data", "vmid": 101},
+      {"lv": "vm-102-disk-0", "vg": "pve", "size": 53687091200, "data_pct": 24.55, "meta_pct": null, "pool": "data", "vmid": 102}
+    ]
+  },
+  "services": {
+    "containers": [
+      {"ct": "workhub", "name": "monitoring-grafana-1", "image": "grafana/grafana:13.3.3", "state": "running", "status": "Up 3 hours (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "monitoring-prometheus-1", "image": "prom/prometheus:v3.16.0", "state": "running", "status": "Up 3 hours (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "n8n", "image": "n8nio/n8n:latest", "state": "running", "status": "Up 10 days", "health": null},
+      {"ct": "workhub", "name": "rag-api", "image": "n8n-stack-rag-api", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "kanjidojo", "image": "n8n-stack-kanjidojo", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "vaultwarden", "image": "vaultwarden/server:1.37.2", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "uptime-kuma", "image": "louislam/uptime-kuma:1.23.17", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"},
+      {"ct": "workhub", "name": "actual", "image": "actualbudget/actual-server:26.9.0", "state": "running", "status": "Up 10 days", "health": null},
+      {"ct": "workhub", "name": "astr-shot-app", "image": "astr-shot:tmp", "state": "exited", "status": "Exited (255) 6 weeks ago", "health": null},
+      {"ct": "cloudhost", "name": "portfolio", "image": "ghcr.io/panmanzee/portfolio:sha-4e2067c", "state": "running", "status": "Up 3 hours (healthy)", "health": "healthy"},
+      {"ct": "cloudhost", "name": "coolify", "image": "coollabsio/coolify:4.7.10", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"},
+      {"ct": "cloudhost", "name": "coolify-proxy", "image": "traefik:v3.6", "state": "running", "status": "Up 10 days (healthy)", "health": "healthy"}
+    ],
+    "urls": [
+      {"name": "portfolio.pandeploy.dev", "url": "https://portfolio.pandeploy.dev", "scope": "public", "ok": true, "code": 200, "ms": 143},
+      {"name": "pandeploy.dev", "url": "https://pandeploy.dev", "scope": "public", "ok": true, "code": 200, "ms": 118},
+      {"name": "app.pandeploy.dev", "url": "https://app.pandeploy.dev", "scope": "public", "ok": true, "code": 200, "ms": 165},
+      {"name": "kanji.pandeploy.dev", "url": "https://kanji.pandeploy.dev", "scope": "public", "ok": true, "code": 200, "ms": 152},
+      {"name": "workhub:8451", "url": "https://workhub.example.ts.net:8451/", "scope": "tailnet", "ok": true, "code": 200, "ms": 24},
+      {"name": "workhub:8452", "url": "https://workhub.example.ts.net:8452/", "scope": "tailnet", "ok": true, "code": 200, "ms": 31}
+    ]
+  },
+  "backups": {
+    "items": [
+      {
+        "name": "workhub nightly",
+        "newest": "homelab-20261209-030001.tar.gz",
+        "newest_at": "2026-12-09T03:00:01+07:00",
+        "age_h": 20.8,
+        "size": 16420000,
+        "offsite": true,
+        "offsite_at": "2026-12-09T03:04:19+07:00",
+        "ok": true
+      },
+      {
+        "name": "cloudhost backups",
+        "newest": "2026-12-08",
+        "newest_at": "2026-12-08T15:25:00+07:00",
+        "age_h": 32.4,
+        "size": null,
+        "offsite": false,
+        "offsite_at": null,
+        "ok": false
+      }
+    ],
+    "restic": {
+      "configured": false,
+      "note": "no restic repository in use"
+    }
+  },
+  "quota": {
+    "fetched_at": "2026-12-09T23:45:00+07:00",
+    "rows": [
+      {"plan": "Claude", "label": "Session", "used_pct": 24, "resets_at": "2026-12-10T03:00:00+07:00"},
+      {"plan": "Claude", "label": "Weekly", "used_pct": 78, "resets_at": "2026-12-14T00:00:00+07:00"},
+      {"plan": "Codex", "label": "Weekly", "used_pct": 41, "resets_at": "2026-12-13T12:00:00+07:00"}
+    ]
+  },
+  "cron": [
+    {
+      "name": "homelab-hub",
+      "schedule": "every 5m",
+      "enabled": true,
+      "state": "scheduled",
+      "last_run_at": "2026-12-09T23:45:00+07:00",
+      "last_status": "ok",
+      "next_run_at": "2026-12-09T23:55:00+07:00",
+      "failure_streak": 0
+    },
+    {
+      "name": "newsfeed-poll",
+      "schedule": "every 30m",
+      "enabled": true,
+      "state": "scheduled",
+      "last_run_at": "2026-12-09T23:30:00+07:00",
+      "last_status": "ok",
+      "next_run_at": "2026-12-10T00:00:00+07:00",
+      "failure_streak": 0
+    },
+    {
+      "name": "backup-verify",
+      "schedule": "daily 04:00",
+      "enabled": true,
+      "state": "scheduled",
+      "last_run_at": "2026-12-09T04:00:00+07:00",
+      "last_status": "ok",
+      "next_run_at": "2026-12-10T04:00:00+07:00",
+      "failure_streak": 0
+    },
+    {
+      "name": "weekly-digest-legacy",
+      "schedule": "weekly Sun",
+      "enabled": false,
+      "state": "paused",
+      "last_run_at": "2026-11-24T09:00:00+07:00",
+      "last_status": "ok",
+      "next_run_at": null,
+      "failure_streak": 0
+    }
+  ],
+  "github": {
+    "fetched_at": "2026-12-09T23:45:00+07:00",
+    "repos": [
+      {
+        "repo": "panhomelab-iac",
+        "url": "https://github.com/panmanzee/panhomelab-iac",
+        "workflow": "ci",
+        "status": "completed",
+        "conclusion": "success",
+        "branch": "main",
+        "updated_at": "2026-12-09T18:12:00+07:00",
+        "run_url": "https://github.com/panmanzee/panhomelab-iac/actions/runs/123456"
+      },
+      {
+        "repo": "portfolio",
+        "url": "https://github.com/panmanzee/portfolio",
+        "workflow": "build-and-push",
+        "status": "completed",
+        "conclusion": "success",
+        "branch": "main",
+        "updated_at": "2026-12-09T13:52:00+07:00",
+        "run_url": "https://github.com/panmanzee/portfolio/actions/runs/123457"
+      },
+      {
+        "repo": "kanjidojo",
+        "url": "https://github.com/panmanzee/kanjidojo",
+        "workflow": "test",
+        "status": "completed",
+        "conclusion": "failure",
+        "branch": "feat/srs-queue",
+        "updated_at": "2026-12-09T21:10:00+07:00",
+        "run_url": "https://github.com/panmanzee/kanjidojo/actions/runs/123458"
+      }
+    ]
+  },
+  "skills": [
+    {"name": "watchers", "category": "devops", "description": "Poll RSS feeds and status endpoints on schedule"},
+    {"name": "proxmox-ops", "category": "devops", "description": "Inspect LXC containers, storage pools, and backups"},
+    {"name": "kanji-drill", "category": "learning", "description": "Spaced repetition review helper for KanjiDojo"},
+    {"name": "daily-brief", "category": "general", "description": "Compile morning summary of tasks and alerts"}
+  ],
+  "pc": {
+    "online": true,
+    "checked_at": "2026-12-09T23:50:00+07:00"
+  },
+  "links": [
+    {"name": "Grafana", "url": "https://workhub.example.ts.net:8451"},
+    {"name": "Portfolio", "url": "https://portfolio.pandeploy.dev"}
+  ]
+}

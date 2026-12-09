@@ -1,0 +1,7 @@
+- name: Static site on the docker guest
+  ansible.builtin.include_tasks: site.yml
+  when: "'hub_hosts' in group_names"
+
+- name: Collector on the Proxmox host
+  ansible.builtin.include_tasks: collector.yml
+  when: "'proxmox_hosts' in group_names"

@@ -1,0 +1,159 @@
+{
+   "blockdevices": [
+      {
+         "name": "sda",
+         "size": 500107862016,
+         "type": "disk",
+         "fstype": null,
+         "mountpoint": null,
+         "model": "ST500LM021-1KJ152",
+         "rota": true,
+         "children": [
+            {
+               "name": "sda1",
+               "size": 1031168,
+               "type": "part",
+               "fstype": null,
+               "mountpoint": null,
+               "model": null,
+               "rota": true
+            },{
+               "name": "sda2",
+               "size": 1073741824,
+               "type": "part",
+               "fstype": "vfat",
+               "mountpoint": "/boot/efi",
+               "model": null,
+               "rota": true
+            },{
+               "name": "sda3",
+               "size": 499033054720,
+               "type": "part",
+               "fstype": "LVM2_member",
+               "mountpoint": null,
+               "model": null,
+               "rota": true,
+               "children": [
+                  {
+                     "name": "pve-swap",
+                     "size": 8208252928,
+                     "type": "lvm",
+                     "fstype": "swap",
+                     "mountpoint": "[SWAP]",
+                     "model": null,
+                     "rota": true
+                  },{
+                     "name": "pve-root",
+                     "size": 103079215104,
+                     "type": "lvm",
+                     "fstype": "ext4",
+                     "mountpoint": "/",
+                     "model": null,
+                     "rota": true
+                  },{
+                     "name": "pve-data_tmeta",
+                     "size": 3703570432,
+                     "type": "lvm",
+                     "fstype": null,
+                     "mountpoint": null,
+                     "model": null,
+                     "rota": true,
+                     "children": [
+                        {
+                           "name": "pve-data-tpool",
+                           "size": 363151228928,
+                           "type": "lvm",
+                           "fstype": null,
+                           "mountpoint": null,
+                           "model": null,
+                           "rota": true,
+                           "children": [
+                              {
+                                 "name": "pve-data",
+                                 "size": 363151228928,
+                                 "type": "lvm",
+                                 "fstype": null,
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              },{
+                                 "name": "pve-vm--102--disk--0",
+                                 "size": 53687091200,
+                                 "type": "lvm",
+                                 "fstype": "ext4",
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              },{
+                                 "name": "pve-vm--101--disk--0",
+                                 "size": 64424509440,
+                                 "type": "lvm",
+                                 "fstype": "ext4",
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              }
+                           ]
+                        }
+                     ]
+                  },{
+                     "name": "pve-data_tdata",
+                     "size": 363151228928,
+                     "type": "lvm",
+                     "fstype": null,
+                     "mountpoint": null,
+                     "model": null,
+                     "rota": true,
+                     "children": [
+                        {
+                           "name": "pve-data-tpool",
+                           "size": 363151228928,
+                           "type": "lvm",
+                           "fstype": null,
+                           "mountpoint": null,
+                           "model": null,
+                           "rota": true,
+                           "children": [
+                              {
+                                 "name": "pve-data",
+                                 "size": 363151228928,
+                                 "type": "lvm",
+                                 "fstype": null,
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              },{
+                                 "name": "pve-vm--102--disk--0",
+                                 "size": 53687091200,
+                                 "type": "lvm",
+                                 "fstype": "ext4",
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              },{
+                                 "name": "pve-vm--101--disk--0",
+                                 "size": 64424509440,
+                                 "type": "lvm",
+                                 "fstype": "ext4",
+                                 "mountpoint": null,
+                                 "model": null,
+                                 "rota": true
+                              }
+                           ]
+                        }
+                     ]
+                  }
+               ]
+            }
+         ]
+      },{
+         "name": "zram0",
+         "size": 2052550656,
+         "type": "disk",
+         "fstype": "swap",
+         "mountpoint": "[SWAP]",
+         "model": null,
+         "rota": false
+      }
+   ]
+}

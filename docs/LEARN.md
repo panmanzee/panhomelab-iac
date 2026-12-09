@@ -203,7 +203,27 @@ A metric is a number with a name and labels, sampled on a schedule (`node_memory
 Try it: open the overview dashboard, start a `stress`-style load on a guest and watch the CPU panel and the
 LXC panel agree. Decision record: [adr/0007](adr/0007-prometheus-grafana-tailscale-only.md).
 
-## 8. Glossary
+## 8. Homelab Hub: a status page with no backend
+
+Homelab Hub complements Grafana by answering operational questions ("which containers are healthy, are backups
+recent and off-site, did CI or cron jobs fail, how full are thin volumes?") without running another application
+server.
+
+- **Why static + collector:** instead of a backend web app holding Proxmox tokens and Docker sockets, a `systemd`
+  timer on the Proxmox host writes one `data.json` every 5 minutes and pushes it into CT 101 (`pct push`).
+  The web tier is a 32 MB read-only `nginx-unprivileged` container that only serves static files and `data.json`
+  over `GET`/`HEAD`.
+- **Why one `pct exec` per CT:** running `docker ps`, backup checks, and `tailscale serve status` via a single
+  inline Python script piped to `pct exec <ct> -- python3 -` avoids spawning dozens of commands per poll and
+  needs no SSH keys inside the guests.
+- **Why the redact pass:** collector inputs include cron metadata, skill descriptions, and container fields that
+  could accidentally hold a token or credential. `reduce_cron()` drops prompts/errors upfront and `redact()`
+  scrubs secret-like patterns across the entire JSON tree before `data.json` is written.
+- **Why tailnet only:** a status page reveals internal hostnames, container versions, storage layout, and cron
+  schedules. Binding nginx to `127.0.0.1:8010` and publishing it only via `tailscale serve --https=8448`
+  keeps it limited to devices on the tailnet. Decision record: [adr/0008](adr/0008-homelab-hub-static-page.md).
+
+## 9. Glossary
 
 - **LXC**: Linux container managed by Proxmox; lighter than a VM. **VMID**: its number (101).
 - **Drift**: real state differs from code (someone clicked in the UI).

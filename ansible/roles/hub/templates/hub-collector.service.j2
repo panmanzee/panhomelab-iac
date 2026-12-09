@@ -1,0 +1,17 @@
+# managed by ansible (role hub)
+[Unit]
+Description=Homelab Hub status collector
+After=network-online.target pvedaemon.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 {{ hub_collector_dir }}/hub_collect.py --config /etc/homelab-hub/config.json --out {{ hub_state_dir }}/data.json --cache {{ hub_state_dir }}/cache.json --push-ct {{ hub_push_ct }} --push-path {{ hub_push_path }}
+Environment=HOME=/root
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=512M
+TimeoutStartSec=180
+PrivateTmp=true
+NoNewPrivileges=true

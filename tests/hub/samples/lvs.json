@@ -1,0 +1,20 @@
+  {
+      "report": [
+          {
+              "lv": [
+                  {"lv_name":"base-9000-disk-0", "vg_name":"pve", "lv_size":"3758096384", "data_percent":"", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vri---tz-k"},
+                  {"lv_name":"data", "vg_name":"pve", "lv_size":"363151228928", "data_percent":"16.31", "metadata_percent":"1.05", "pool_lv":"", "lv_attr":"twi-aotz--"},
+                  {"lv_name":"root", "vg_name":"pve", "lv_size":"103079215104", "data_percent":"", "metadata_percent":"", "pool_lv":"", "lv_attr":"-wi-ao----"},
+                  {"lv_name":"snap_vm-102-disk-0_pre-upgrade-20261023b", "vg_name":"pve", "lv_size":"53687091200", "data_percent":"", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vri---tz-k"},
+                  {"lv_name":"swap", "vg_name":"pve", "lv_size":"8208252928", "data_percent":"", "metadata_percent":"", "pool_lv":"", "lv_attr":"-wi-ao----"},
+                  {"lv_name":"vm-100-disk-0", "vg_name":"pve", "lv_size":"8589934592", "data_percent":"", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vwi---tz--"},
+                  {"lv_name":"vm-101-disk-0", "vg_name":"pve", "lv_size":"64424509440", "data_percent":"56.77", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vwi-aotz--"},
+                  {"lv_name":"vm-102-disk-0", "vg_name":"pve", "lv_size":"53687091200", "data_percent":"24.55", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vwi-aotz--"},
+                  {"lv_name":"vm-9000-cloudinit", "vg_name":"pve", "lv_size":"4194304", "data_percent":"", "metadata_percent":"", "pool_lv":"data", "lv_attr":"Vwi---tz--"}
+              ]
+          }
+      ]
+      ,
+      "log": [
+      ]
+  }

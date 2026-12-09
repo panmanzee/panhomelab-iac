@@ -1,0 +1,12 @@
+{{
+  {
+    "tailnet_host": hub_tailnet_host,
+    "pc_host": hub_pc_host,
+    "pc_port": hub_pc_port | int,
+    "public_extra_hosts": hub_public_extra_hosts,
+    "github_user": hub_github_user,
+    "ct_docker": hub_push_ct | int,
+    "ct_paas": hub_paas_ct | int,
+    "links": hub_links
+  } | to_nice_json
+}}

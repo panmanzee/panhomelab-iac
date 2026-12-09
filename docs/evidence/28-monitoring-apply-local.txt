@@ -1,0 +1,60 @@
+# Monitoring role applied from inside workhub (local connection), 2026-12-09
+# controller = CT 101 itself: /opt/ansible-venv (ansible-core 2.18.20), collections in /opt/ansible-collections
+# inventory: ansible/inventories/workhub-local (no pct exec, no ssh)
+
+$ ansible-playbook -i inventories/workhub-local/hosts.yml site.yml --tags monitoring --limit workhub --check --diff
+PLAY [Base hardening for every guest]
+skipping: no hosts matched
+PLAY [Docker and compose stacks]
+skipping: no hosts matched
+PLAY [Monitoring stack and host exporter]
+TASK [Gathering Facts]
+ok: [workhub]
+TASK [monitoring : Stack on the docker guest]
+TASK [monitoring : Check docker cli]
+ok: [workhub]
+TASK [monitoring : Directories]
+ok: [workhub] => (item=/home/pan/homeserver/monitoring)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/prometheus)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/grafana)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/grafana/provisioning)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/grafana/provisioning/datasources)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/grafana/provisioning/dashboards)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/grafana/dashboards)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/backup-age)
+ok: [workhub] => (item=/home/pan/homeserver/monitoring/secrets)
+TASK [monitoring : Secret files]
+ok: [workhub] => (item=None)
+ok: [workhub]
+TASK [monitoring : Exporter credentials (TLS verification enforced)]
+ok: [workhub]
+TASK [monitoring : Proxmox CA for the exporter (public certificate)]
+ok: [workhub]
+TASK [monitoring : Compose file]
+ok: [workhub]
+TASK [monitoring : Prometheus config]
+ok: [workhub]
+TASK [monitoring : Backup age script]
+ok: [workhub]
+TASK [monitoring : Grafana datasource and dashboard provider]
+ok: [workhub] => (item=datasources/prometheus.yml)
+ok: [workhub] => (item=dashboards/provider.yml)
+TASK [monitoring : Grafana dashboards]
+ok: [workhub]
+TASK [monitoring : Compose file present]
+ok: [workhub]
+TASK [monitoring : Stack up]
+ok: [workhub]
+TASK [monitoring : Tailscale serve status]
+ok: [workhub]
+TASK [monitoring : Tailscale serve in front of Grafana]
+skipping: [workhub]
+TASK [monitoring : Install node-exporter on the Proxmox host]
+skipping: [workhub]
+PLAY RECAP
+workhub                    : ok=15   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
+$ ansible-playbook -i inventories/workhub-local/hosts.yml site.yml --tags monitoring --limit workhub --diff
+workhub                    : ok=15   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
+# containers before/after: same names, 24 up

@@ -1,0 +1,49 @@
+- name: Collector directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ hub_collector_dir }}", mode: "0755"}
+    - {path: "{{ hub_state_dir }}", mode: "0750"}
+    - {path: /etc/homelab-hub, mode: "0755"}
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Collector config
+  ansible.builtin.template:
+    src: hub-config.json.j2
+    dest: /etc/homelab-hub/config.json
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Collector script
+  ansible.builtin.copy:
+    src: hub_collect.py
+    dest: "{{ hub_collector_dir }}/hub_collect.py"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Collector systemd units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - hub-collector.service
+    - hub-collector.timer
+  notify: Reload hub collector timer
+
+- name: Collector timer enabled and started
+  ansible.builtin.systemd:
+    name: hub-collector.timer
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: not ansible_check_mode

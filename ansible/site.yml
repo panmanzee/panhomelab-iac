@@ -18,3 +18,10 @@
   roles:
     - role: monitoring
       tags: [monitoring]
+
+- name: Homelab hub
+  hosts: hub_hosts:proxmox_hosts
+  become: true
+  roles:
+    - role: hub
+      tags: [hub]

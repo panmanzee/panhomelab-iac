@@ -1,0 +1,12 @@
+hub_tailnet_host: workhub.example.ts.net
+hub_pc_host: 100.64.0.20
+hub_public_extra_hosts:
+  - app.pandeploy.dev
+  - kanji.pandeploy.dev
+hub_github_user: panmanzee
+hub_paas_ct: 102
+hub_links:
+  - name: Grafana
+    url: https://workhub.example.ts.net:8451
+  - name: Portfolio
+    url: https://portfolio.pandeploy.dev

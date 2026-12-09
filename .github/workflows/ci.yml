@@ -66,10 +66,16 @@ jobs:
         run: |
           ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
           ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
+          ansible-playbook -i inventories/workhub-local/hosts.yml site.yml --syntax-check
+          ansible-playbook -i inventories/host-local/hosts.yml site.yml --syntax-check
       - name: monitoring role (dashboards, rendered compose + promtool, pinned images, loopback ports)
         env:
           ANSIBLE_COLLECTIONS_PATH: ansible/.ansible/collections
         run: bash tests/monitoring.test.sh
+      - name: hub (collector tests, templates, page lint)
+        env:
+          ANSIBLE_COLLECTIONS_PATH: ansible/.ansible/collections
+        run: bash tests/hub.test.sh
 
   tests:
     runs-on: ubuntu-latest

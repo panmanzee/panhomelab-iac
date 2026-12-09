@@ -1,0 +1,11 @@
+{"Names": "lyojihklpare6nfkcqiryqtu-20261209T135517", "Image": "ghcr.io/panmanzee/portfolio:sha-4e2067c", "State": "running", "Status": "Up 3 hours (healthy)", "hosts": ["portfolio.pandeploy.dev"], "coolify_name": ["lyojihklpare6nfkcqiryqtu"]}
+{"Names": "coolify-sentinel", "Image": "coollabsio/sentinel:1.1.10", "State": "running", "Status": "Up 6 days (healthy)", "hosts": [], "coolify_name": []}
+{"Names": "coolify", "Image": "coollabsio/coolify:4.7.10", "State": "running", "Status": "Up 10 days (healthy)", "hosts": [], "coolify_name": []}
+{"Names": "coolify-db", "Image": "postgres:15-alpine", "State": "running", "Status": "Up 10 days (healthy)", "hosts": [], "coolify_name": []}
+{"Names": "coolify-redis", "Image": "redis:7-alpine", "State": "running", "Status": "Up 10 days (healthy)", "hosts": [], "coolify_name": []}
+{"Names": "cloudhost-portal", "Image": "cloudhost-portal:latest", "State": "running", "Status": "Up 10 days", "hosts": [], "coolify_name": []}
+{"Names": "cloudhost-compute", "Image": "cloudhost-compute:latest", "State": "running", "Status": "Up 10 days", "hosts": [], "coolify_name": []}
+{"Names": "cloudhost-billing", "Image": "cloudhost-billing:latest", "State": "running", "Status": "Up 10 days", "hosts": [], "coolify_name": []}
+{"Names": "l7iz0eqcaqntnl7kszgsm5yr-115329786959", "Image": "l7iz0eqcaqntnl7kszgsm5yr:latest", "State": "running", "Status": "Up 10 days", "hosts": ["pandeploy.dev"], "coolify_name": ["l7iz0eqcaqntnl7kszgsm5yr"]}
+{"Names": "vgrm0nhayby502xhlx7cu24h-013705228437", "Image": "vgrm0nhayby502xhlx7cu24h:a763a0edde664559fbfe5d333aa844682c9fca1d", "State": "running", "Status": "Up 10 days", "hosts": ["sample.pandeploy.dev"], "coolify_name": ["vgrm0nhayby502xhlx7cu24h"]}
+{"Names": "coolify-proxy", "Image": "traefik:v3.6", "State": "running", "Status": "Up 10 days (healthy)", "hosts": [], "coolify_name": []}

@@ -9,3 +9,4 @@ Short notes on choices that have a real trade-off: context, decision, consequenc
 - [0005-default-inventory-is-sandbox](0005-default-inventory-is-sandbox.md)
 - [0006-prevent-destroy-two-resource-copies](0006-prevent-destroy-two-resource-copies.md)
 - [0007-prometheus-grafana-tailscale-only](0007-prometheus-grafana-tailscale-only.md)
+- [0008-homelab-hub-static-page](0008-homelab-hub-static-page.md)

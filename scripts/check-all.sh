@@ -51,9 +51,10 @@ cd ansible
 run ansible-galaxy collection install -r requirements.yml -p .ansible/collections
 export ANSIBLE_COLLECTIONS_PATH=.ansible/collections
 run ansible-lint
-for inv in sandbox prod-pct; do run ansible-playbook -i inventories/$inv/hosts.yml site.yml --syntax-check; done
+for inv in sandbox prod-pct workhub-local host-local; do run ansible-playbook -i inventories/$inv/hosts.yml site.yml --syntax-check; done
 cd ..
 run env ANSIBLE_COLLECTIONS_PATH=ansible/.ansible/collections bash tests/monitoring.test.sh
+run env ANSIBLE_COLLECTIONS_PATH=ansible/.ansible/collections bash tests/hub.test.sh
 DOCKER_CONFIG="${DOCKER_CONFIG:-$WORK/docker}"; mkdir -p "$DOCKER_CONFIG"; export DOCKER_CONFIG; [ -f "$DOCKER_CONFIG/config.json" ] || echo '{}' > "$DOCKER_CONFIG/config.json"
 run docker run --rm -v "$PWD:/src" -w /src "$TRIVY_IMAGE" fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 \
   --skip-dirs terraform/envs/prod/.terraform --skip-dirs terraform/envs/sandbox/.terraform --skip-dirs ansible/.ansible .

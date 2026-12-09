@@ -1,2 +1,15 @@
 # the host's tailscale address: not on the LAN, not on vmbr0 (docs/adr/0007)
 monitoring_node_exporter_listen: 100.64.0.10:9100
+
+hub_tailnet_host: workhub.example.ts.net
+hub_pc_host: 100.64.0.20
+hub_public_extra_hosts:
+  - app.pandeploy.dev
+  - kanji.pandeploy.dev
+hub_github_user: panmanzee
+hub_paas_ct: 102
+hub_links:
+  - name: Grafana
+    url: https://workhub.example.ts.net:8451
+  - name: Portfolio
+    url: https://portfolio.pandeploy.dev
