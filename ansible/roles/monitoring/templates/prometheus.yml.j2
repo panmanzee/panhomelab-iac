@@ -1,0 +1,41 @@
+# managed by ansible (role monitoring)
+global:
+  scrape_interval: {{ monitoring_scrape_interval }}
+  scrape_timeout: 20s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  - job_name: node-host
+    static_configs:
+      - targets: ["{{ monitoring_host_exporter_target }}"]
+        labels: {host: panhomelab}
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: [cadvisor:8080]
+        labels: {host: workhub}
+
+  - job_name: backup
+    fallback_scrape_protocol: PrometheusText0.0.4
+    static_configs:
+      - targets: [backup-age:9101]
+        labels: {host: workhub}
+
+  - job_name: pve
+    metrics_path: /pve
+    params:
+      module: [default]
+      cluster: ["1"]
+      node: ["1"]
+    static_configs:
+      - targets: ["{{ monitoring_pve_target }}"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: pve-exporter:9221

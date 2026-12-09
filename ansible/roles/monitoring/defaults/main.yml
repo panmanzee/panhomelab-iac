@@ -1,0 +1,48 @@
+# compose stack on the docker guest (group monitoring_hosts)
+monitoring_root: /home/pan/homeserver/monitoring
+monitoring_owner: pan
+monitoring_up: false             # true = docker compose up; off by default so --check on a new host stays harmless
+
+# secrets are read on the controller, never templated into git or compose files
+monitoring_secrets_src: "{{ lookup('env', 'HOME') }}/.config/panhomelab-iac/monitoring"   # pve.yml, grafana_admin_password
+monitoring_pve_ca_src: /etc/pve/pve-root-ca.pem                                           # public CA, copied to the guest
+
+monitoring_scrape_interval: 30s
+monitoring_retention_time: 15d
+monitoring_retention_size: 3GB   # hard cap next to the time limit, the guest disk is shared
+
+# Grafana listens on loopback only; `tailscale serve` puts HTTPS in front (tailnet only, no funnel)
+monitoring_grafana_port: 3000
+monitoring_prometheus_port: 9090
+monitoring_tailscale_serve_port: 8451   # 0 = do not touch tailscale serve (sandbox)
+monitoring_grafana_url: https://workhub.example.ts.net:8451/
+
+monitoring_pve_target: 192.168.0.101        # Proxmox API, the node certificate has this IP as a SAN
+monitoring_host_exporter_target: 100.64.0.10:9100
+monitoring_backup_dir: /home/pan/backups
+monitoring_backup_glob: "homelab-*.tar.gz"
+
+# images: version tag + digest of the multi-arch index
+monitoring_image_prometheus: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+monitoring_image_grafana: grafana/grafana:13.3.3@sha256:0446304a3080a17bd1a795e37471547791d04ca3a72f40279013202e04a61e64
+monitoring_image_pve_exporter: prompve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
+monitoring_image_cadvisor: ghcr.io/google/cadvisor:v0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
+monitoring_image_backup_age: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+
+# memory limits, sum 776m (steady use is about 430 MB in total, see docs/evidence/25)
+monitoring_mem_prometheus: 192m
+monitoring_mem_grafana: 448m
+monitoring_mem_pve_exporter: 56m
+monitoring_mem_cadvisor: 64m
+monitoring_mem_backup_age: 16m
+
+# uids the images run as (the secret files must be readable by them)
+monitoring_uid_grafana: 472
+monitoring_uid_pve_exporter: 101
+
+# node-exporter as a systemd service on the Proxmox host (group proxmox_hosts)
+monitoring_node_exporter_version: 1.13.1
+monitoring_node_exporter_dir: "node_exporter-{{ monitoring_node_exporter_version }}.linux-amd64"
+monitoring_node_exporter_sha256: 5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477
+monitoring_node_exporter_listen: 100.64.0.10:9100   # the host's tailscale address: not on the LAN, not on vmbr0
+monitoring_node_exporter_mem_max: 64M

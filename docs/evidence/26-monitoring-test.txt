@@ -1,0 +1,15 @@
+# tests/monitoring.test.sh on the PC (WSL, docker + ansible), 2026-12-09
+$ bash tests/monitoring.test.sh
+ok   dashboard ansible/roles/monitoring/files/dashboards/homelab-containers.json
+ok   dashboard ansible/roles/monitoring/files/dashboards/homelab-lxc.json
+ok   dashboard ansible/roles/monitoring/files/dashboards/homelab-overview.json
+ok   docker compose config
+Checking /p.yml
+ SUCCESS: /p.yml is valid prometheus config file syntax
+
+ok   promtool check config
+ok   5/5 images pinned by digest
+ok   5/5 services have mem_limit
+ok   published port bound to loopback
+ok   grafana anonymous access off
+ok   no secret in compose file

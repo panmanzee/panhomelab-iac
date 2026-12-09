@@ -1,0 +1,30 @@
+# managed by ansible (role monitoring)
+[Unit]
+Description=Prometheus node exporter
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+User=node_exporter
+ExecStart=/usr/local/bin/node_exporter \
+  --web.listen-address={{ monitoring_node_exporter_listen }} \
+  --collector.disable-defaults \
+  --collector.cpu --collector.meminfo --collector.loadavg --collector.filesystem \
+  --collector.diskstats --collector.netdev --collector.hwmon --collector.thermal_zone \
+  --collector.time --collector.uname --collector.stat --collector.vmstat --collector.pressure \
+  --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|var/lib/lxcfs|etc/pve|var/lib/lxc)($$|/) \
+  --collector.filesystem.fs-types-exclude=^(tmpfs|devtmpfs|fuse.*|overlay|squashfs|cgroup2?|autofs)$$
+# the tailscale address may not exist yet at boot
+Restart=always
+RestartSec=5
+MemoryMax={{ monitoring_node_exporter_mem_max }}
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

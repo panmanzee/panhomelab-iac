@@ -11,3 +11,10 @@
   roles:
     - role: docker
     - role: homeserver
+
+- name: Monitoring stack and host exporter
+  hosts: monitoring_hosts:proxmox_hosts
+  become: true
+  roles:
+    - role: monitoring
+      tags: [monitoring]

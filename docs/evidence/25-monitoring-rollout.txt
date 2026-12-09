@@ -1,0 +1,135 @@
+# monitoring role rollout, 2026-12-09 (real output; secrets never printed)
+
+## 1. Proxmox token (host)
+$ pveum user token permissions prometheus@pve exporter --path /
+{"/":{"Datastore.Audit":1,"Mapping.Audit":1,"Pool.Audit":1,"SDN.Audit":1,"Sys.Audit":1,"VM.Audit":1,"VM.GuestAgent.Audit":1}}
+
+$ pveum user token permissions prometheus@pve exporter --path /vms/101  (first lines, only *.Audit)
+┌──────────┬─────────────────────────┐
+│ ACL path │ Permissions             │
+╞══════════╪═════════════════════════╡
+│ /vms/101 │ Datastore.Audit (*)     │
+│          │ Mapping.Audit (*)       │
+│          │ Pool.Audit (*)          │
+│          │ SDN.Audit (*)           │
+│          │ Sys.Audit (*)           │
+│          │ VM.Audit (*)            │
+│          │ VM.GuestAgent.Audit (*) │
+└──────────┴─────────────────────────┘
+Permissions marked with '(*)' have the 'propagate' flag set.
+
+$ pveum acl list | grep prometheus
+│ /                       │ PVEAuditor   │ user  │ prometheus@pve          │ 1         │
+│ /                       │ PVEAuditor   │ token │ prometheus@pve!exporter │ 1         │
+
+## 2. Host node-exporter (systemd)
+active
+13852 /usr/local/bin/node_exporter --web.listen-address=100.64.0.10:9100 --collector.di
+LISTEN 0      4096                           100.64.0.10:9100       0.0.0.0:*   
+
+## 3. ansible --check --diff on workhub (before the last apply; stack up is skipped in check mode when the directory does not exist yet)
+ok: [workhub]
+ok: [workhub]
+ok: [workhub]
+TASK [monitoring : Stack on the docker guest] **********************************
+TASK [monitoring : Check docker cli] *******************************************
+ok: [workhub]
+TASK [monitoring : Directories] ************************************************
+TASK [monitoring : Secret files] ***********************************************
+TASK [monitoring : Proxmox CA for the exporter (public certificate)] ***********
+ok: [workhub]
+TASK [monitoring : Compose file] ***********************************************
+changed: [workhub]
+TASK [monitoring : Prometheus config] ******************************************
+ok: [workhub]
+TASK [monitoring : Backup age script] ******************************************
+ok: [workhub]
+TASK [monitoring : Grafana datasource and dashboard provider] ******************
+TASK [monitoring : Grafana dashboards] *****************************************
+ok: [workhub]
+TASK [monitoring : Compose file present] ***************************************
+ok: [workhub]
+TASK [monitoring : Stack up] ***************************************************
+ok: [workhub]
+TASK [monitoring : Tailscale serve status] *************************************
+ok: [workhub]
+TASK [monitoring : Tailscale serve in front of Grafana] ************************
+skipping: [workhub]
+TASK [monitoring : Install node-exporter on the Proxmox host] ******************
+skipping: [workhub]
+PLAY RECAP *********************************************************************
+workhub                    : ok=16   changed=1    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+check_exit=0
+## 4. ansible apply, --tags monitoring --limit workhub --forks 1 (last run; earlier runs created the stack and fixed image/limit issues)
+ok: [workhub]
+ok: [workhub]
+ok: [workhub]
+TASK [monitoring : Stack on the docker guest] **********************************
+TASK [monitoring : Check docker cli] *******************************************
+ok: [workhub]
+TASK [monitoring : Directories] ************************************************
+TASK [monitoring : Secret files] ***********************************************
+TASK [monitoring : Proxmox CA for the exporter (public certificate)] ***********
+ok: [workhub]
+TASK [monitoring : Compose file] ***********************************************
+changed: [workhub]
+TASK [monitoring : Prometheus config] ******************************************
+ok: [workhub]
+TASK [monitoring : Backup age script] ******************************************
+ok: [workhub]
+TASK [monitoring : Grafana datasource and dashboard provider] ******************
+TASK [monitoring : Grafana dashboards] *****************************************
+ok: [workhub]
+TASK [monitoring : Compose file present] ***************************************
+ok: [workhub]
+TASK [monitoring : Stack up] ***************************************************
+changed: [workhub]
+TASK [monitoring : Tailscale serve status] *************************************
+ok: [workhub]
+TASK [monitoring : Tailscale serve in front of Grafana] ************************
+skipping: [workhub]
+TASK [monitoring : Install node-exporter on the Proxmox host] ******************
+skipping: [workhub]
+PLAY RECAP *********************************************************************
+workhub                    : ok=16   changed=2    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+apply_exit=0
+## 5. Other containers unchanged (docker ps before vs after, monitoring-* excluded)
+$ diff docker-before.txt <(docker ps ... | grep -v monitoring)
+identical: 18 containers, same images
+
+               total        used        free      shared  buff/cache   available
+Mem:            7829        4681         192         314        3575        3147
+               total        used        free      shared  buff/cache   available
+Mem:            4608        1610        1431         198        1763        2997
+
+## 6. What runs
+monitoring-grafana-1|127.0.0.1:3000->3000/tcp|Up 8 minutes (healthy)
+monitoring-prometheus-1|127.0.0.1:9090->9090/tcp|Up 37 minutes (healthy)
+monitoring-cadvisor-1|8080/tcp|Up 37 minutes (healthy)
+monitoring-backup-age-1||Up 37 minutes
+monitoring-pve-exporter-1|9221/tcp|Up 37 minutes
+monitoring-grafana-1 244.1MiB / 448MiB
+monitoring-prometheus-1 103.4MiB / 128MiB
+monitoring-cadvisor-1 36.6MiB / 64MiB
+monitoring-backup-age-1 1.762MiB / 16MiB
+monitoring-pve-exporter-1 41.68MiB / 56MiB
+https://workhub.example.ts.net:8451 (tailnet only)
+|-- / proxy http://127.0.0.1:3000
+
+## 7. Targets and access
+backup up 
+cadvisor up 
+node-host up 
+prometheus up 
+pve up 
+
+From the Windows PC over the tailnet:
+GET /login            -> 200
+GET /api/search anon  -> 401
+http://100.64.0.30:3000 -> 000 (000 = closed)
+
+## 8. Notes
+- Grafana 13 with the default plugin set thrashed the page cache inside a 160 MB cgroup limit (disk I/O pressure ~90 %, minipc load 18). Fix: unused bundled datasource plugins disabled, preinstall off, limit 448 MB.
+- The compose volume name `monitoring_grafana-data` already existed from an October experiment (old admin password), so the Grafana volume is now `monitoring_grafana-var`; a fresh volume accepts the password from the 0400 file (login 200).
+- Running the playbook over pct exec on the minipc itself spawns a perl pct process per task and pushed the load up; further runs go from the PC. The periodic `qm list` seen in top is cloudhost-vm-guard.timer (every 2 s), not this role; pve-exporter uses the HTTPS API.
+- Prometheus limit raised from 128 to 192 MB after it reached 103 MB working set; applied live with `docker update` and set in the role default, so the next apply recreates it with the same value.

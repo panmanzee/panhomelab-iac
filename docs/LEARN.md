@@ -169,13 +169,41 @@ commit, not a surprise.
 | Separate read-only token for prod | a leaked or buggy run cannot change anything | `evidence/12` |
 | Local state + age-encrypted backup (backup needs only the public recipient) | single operator; pg backend would mean writing to the production database; age detects tampering, plain CBC does not | `docs/remote-state.md`, `docs/adr/0001` |
 | Ansible via `pct exec` for prod | no new keys inside production | `inventories/prod-pct` |
-| Check mode only on prod | see what would change, apply nothing | `docs/prod-check.md`, `docs/adr/0003` |
+| Check mode on prod (one scoped exception: `monitoring`) | see what would change; only a role with its own rollback gets applied | `docs/prod-check.md`, `docs/adr/0003` |
 | Default inventory = sandbox | the command you type without thinking must be the harmless one | `ansible/ansible.cfg`, `docs/adr/0005` |
 | Verified TLS to Proxmox | `INSECURE=true` accepts any certificate; the CA file is enough | `docs/adr/0004` |
 | `prevent_destroy` on prod guests | a second layer behind the read-only token | `modules/lxc/main.tf`, `docs/adr/0006` |
+| Prometheus + Grafana as a role, Tailscale-only | history and per-LXC numbers for about 500 MB, no new public port | `roles/monitoring`, `docs/adr/0007` |
 | Pinned actions, pip, collections, images | a moved tag or a new release cannot change CI or the roles silently | `ci.yml`, `requirements.txt` |
 
-## 7. Glossary
+## 7. Monitoring: Prometheus, exporters, Grafana
+
+Logs tell you what happened; metrics tell you how the machine feels over time: CPU, memory, disk, temperature.
+A metric is a number with a name and labels, sampled on a schedule (`node_memory_MemAvailable_bytes{job="node-host"}`).
+
+- **Exporter**: a small program that reads the numbers a system already has and shows them as plain text on a
+  web port (`/metrics`). Nothing is pushed anywhere. Here: **node-exporter** reads `/proc` and `/sys` of the
+  Proxmox host (CPU, RAM, disks, temperature), **pve-exporter** asks the Proxmox API about every LXC,
+  **cAdvisor** reads the cgroups of the docker containers, and a ten-line shell loop turns the age of the
+  newest backup file into a number.
+- **Prometheus**: the collector. Every 30 seconds it *pulls* each exporter, stores the samples in a
+  time-series database on disk (15 days here) and answers queries written in PromQL
+  (`100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])))` is "CPU busy percent").
+  Pull has one nice property: a target that disappears shows up as `up == 0`.
+- **Grafana**: the picture. It holds no data, only queries. Dashboards are JSON files in the repo
+  (`ansible/roles/monitoring/files/dashboards/`) and Grafana loads them from disk at start-up, so a dashboard
+  is reviewed and versioned like any other code. The UI is read-only (`allowUiUpdates: false`).
+- **Counter vs gauge**: a gauge goes up and down (memory used). A counter only grows (bytes sent since boot),
+  so you always draw its `rate()`.
+- **Why the exporter for Proxmox is separate**: the hypervisor's own numbers (the whole box, each LXC's share)
+  come from its API and a read-only token, not from inside the guests.
+- **Why only over Tailscale**: a metrics port tells an attacker what runs where. `tailscale serve` publishes
+  Grafana to my own devices only; there is no tunnel and no open port on the router.
+
+Try it: open the overview dashboard, start a `stress`-style load on a guest and watch the CPU panel and the
+LXC panel agree. Decision record: [adr/0007](adr/0007-prometheus-grafana-tailscale-only.md).
+
+## 8. Glossary
 
 - **LXC**: Linux container managed by Proxmox; lighter than a VM. **VMID**: its number (101).
 - **Drift**: real state differs from code (someone clicked in the UI).
@@ -189,3 +217,4 @@ commit, not a surprise.
 - **Privilege separation**: a token has its own ACLs instead of inheriting its user's.
 - **TOFU** (trust on first use): accept an SSH host key once, refuse it if it changes later.
 - **Pinning**: fixing a dependency to an exact version or hash.
+- **Exporter**, **scrape**, **PromQL**, **TSDB**: see section 7. **cAdvisor**: Google's per-container resource reader.

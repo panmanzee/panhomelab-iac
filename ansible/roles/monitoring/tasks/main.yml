@@ -1,0 +1,7 @@
+- name: Stack on the docker guest
+  ansible.builtin.include_tasks: stack.yml
+  when: "'monitoring_hosts' in group_names"
+
+- name: Install node-exporter on the Proxmox host
+  ansible.builtin.include_tasks: host_exporter.yml
+  when: "'proxmox_hosts' in group_names"

@@ -47,6 +47,21 @@ pveum user token add terraform-ro@pve ro --privsep 1
 pveum acl modify / --tokens 'terraform-ro@pve!ro' --roles PVEAuditor
 ```
 
+## Metrics token (Prometheus, read-only)
+
+Created 2026-12-09 for the `monitoring` role. Same recipe as the read-only token, with `privsep 1`:
+
+```
+pveum user add prometheus@pve --comment "read-only metrics exporter"
+pveum acl modify / --users prometheus@pve --roles PVEAuditor
+pveum user token add prometheus@pve exporter --privsep 1       # prints the secret once
+pveum acl modify / --tokens 'prometheus@pve!exporter' --roles PVEAuditor
+```
+
+The secret goes into `~/.config/panhomelab-iac/monitoring/pve.yml` (0600); the role copies it to a 0400 file
+next to the compose file on workhub. Check: `pveum user token permissions prometheus@pve exporter --path /`
+lists only `*.Audit` privileges ([evidence/25](evidence/25-monitoring-rollout.txt)).
+
 ## State of the live tokens
 
 `tf` and `ro` on the live node were created earlier with `--privsep 0`. Their users are least-privilege,

@@ -1,0 +1,18 @@
+#!/bin/sh
+# newest backup archive -> prometheus text format, served by busybox httpd
+out=/www/metrics
+while true; do
+  newest=$(ls -1t /backups/{{ monitoring_backup_glob }} 2>/dev/null | head -n 1)
+  count=$(ls -1 /backups/{{ monitoring_backup_glob }} 2>/dev/null | wc -l)
+  {
+    echo "# TYPE backup_archives gauge"
+    echo "backup_archives $count"
+    if [ -n "$newest" ]; then
+      echo "# TYPE backup_newest_timestamp_seconds gauge"
+      echo "backup_newest_timestamp_seconds $(stat -c %Y "$newest")"
+      echo "# TYPE backup_newest_size_bytes gauge"
+      echo "backup_newest_size_bytes $(stat -c %s "$newest")"
+    fi
+  } > "$out.tmp" && mv "$out.tmp" "$out"
+  sleep 60
+done

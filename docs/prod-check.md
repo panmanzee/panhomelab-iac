@@ -38,5 +38,5 @@ After both runs the apt lists on workhub still have their old mtime, so nothing 
 | create user `pan` | cloudhost | user does not exist there; not needed for Coolify |
 | `Restart ssh` handler | both | follows the hardening drop-in |
 
-Policy: `--check --diff` is evidence only. A real run on 101/102 needs a snapshot
+Policy: `--check --diff` is evidence only (exception since 2026-12-09: the `monitoring` role, [ADR 0003](adr/0003-check-mode-only-on-prod.md)). A real run on 101/102 needs a snapshot
 (`pct snapshot <id> pre-ansible`), one host at a time, and Pan's explicit go.

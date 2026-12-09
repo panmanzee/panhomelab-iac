@@ -1,0 +1,34 @@
+- name: Reload prometheus
+  ansible.builtin.command:
+    cmd: docker compose kill -s SIGHUP prometheus
+    chdir: "{{ monitoring_root }}"
+  changed_when: true
+  when: monitoring_up and not ansible_check_mode
+
+- name: Restart grafana
+  ansible.builtin.command:
+    cmd: docker compose restart grafana
+    chdir: "{{ monitoring_root }}"
+  changed_when: true
+  when: monitoring_up and not ansible_check_mode
+
+- name: Restart backup age
+  ansible.builtin.command:
+    cmd: docker compose restart backup-age
+    chdir: "{{ monitoring_root }}"
+  changed_when: true
+  when: monitoring_up and not ansible_check_mode
+
+- name: Restart secret consumers
+  ansible.builtin.command:
+    cmd: docker compose restart grafana pve-exporter
+    chdir: "{{ monitoring_root }}"
+  changed_when: true
+  when: monitoring_up and not ansible_check_mode
+
+- name: Restart node exporter
+  ansible.builtin.systemd:
+    name: node-exporter
+    state: restarted
+    daemon_reload: true
+  when: not ansible_check_mode

@@ -1,0 +1,127 @@
+- name: Check docker cli
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: monitoring_docker_bin
+
+- name: Directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default(monitoring_owner) }}"
+    group: "{{ item.group | default(monitoring_owner) }}"
+    mode: "{{ item.mode | default('0755') }}"
+  loop:
+    - {path: "{{ monitoring_root }}"}
+    - {path: "{{ monitoring_root }}/prometheus"}
+    - {path: "{{ monitoring_root }}/grafana"}
+    - {path: "{{ monitoring_root }}/grafana/provisioning"}
+    - {path: "{{ monitoring_root }}/grafana/provisioning/datasources"}
+    - {path: "{{ monitoring_root }}/grafana/provisioning/dashboards"}
+    - {path: "{{ monitoring_root }}/grafana/dashboards"}
+    - {path: "{{ monitoring_root }}/backup-age"}
+    - {path: "{{ monitoring_root }}/secrets", owner: root, group: root, mode: "0755"}
+  loop_control:
+    label: "{{ item.path }}"
+
+# only the uid the container runs as can read these, nothing is world readable
+- name: Secret files
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ monitoring_root }}/secrets/{{ item.dest }}"
+    owner: "{{ item.uid }}"
+    group: root
+    mode: "0400"
+  loop:
+    - {src: "{{ monitoring_secrets_src }}/pve.yml", dest: pve.yml, uid: "{{ monitoring_uid_pve_exporter }}"}
+    - {src: "{{ monitoring_secrets_src }}/grafana_admin_password", dest: grafana_admin_password, uid: "{{ monitoring_uid_grafana }}"}
+  loop_control:
+    label: "{{ item.dest }}"
+  no_log: true
+  notify: Restart secret consumers
+
+- name: Proxmox CA for the exporter (public certificate)
+  ansible.builtin.copy:
+    src: "{{ monitoring_pve_ca_src }}"
+    dest: "{{ monitoring_root }}/secrets/pve-root-ca.pem"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ monitoring_root }}/docker-compose.yml"
+    owner: "{{ monitoring_owner }}"
+    group: "{{ monitoring_owner }}"
+    mode: "0644"
+    validate: docker compose -f %s config -q
+  when: monitoring_docker_bin.stat.exists
+
+- name: Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_root }}/prometheus/prometheus.yml"
+    owner: "{{ monitoring_owner }}"
+    group: "{{ monitoring_owner }}"
+    mode: "0644"
+  notify: Reload prometheus
+
+- name: Backup age script
+  ansible.builtin.template:
+    src: backup-age.sh.j2
+    dest: "{{ monitoring_root }}/backup-age/backup-age.sh"
+    owner: "{{ monitoring_owner }}"
+    group: "{{ monitoring_owner }}"
+    mode: "0755"
+  notify: Restart backup age
+
+- name: Grafana datasource and dashboard provider
+  ansible.builtin.copy:
+    src: "grafana/provisioning/{{ item }}"
+    dest: "{{ monitoring_root }}/grafana/provisioning/{{ item }}"
+    owner: "{{ monitoring_owner }}"
+    group: "{{ monitoring_owner }}"
+    mode: "0644"
+  loop:
+    - datasources/prometheus.yml
+    - dashboards/provider.yml
+  notify: Restart grafana
+
+# Grafana re-reads this directory every 30 s, no restart needed
+- name: Grafana dashboards
+  ansible.builtin.copy:
+    src: dashboards/
+    dest: "{{ monitoring_root }}/grafana/dashboards/"
+    owner: "{{ monitoring_owner }}"
+    group: "{{ monitoring_owner }}"
+    mode: "0644"
+
+# before the first real run the directory does not exist (also true in check mode), nothing to compare against
+- name: Compose file present
+  ansible.builtin.stat:
+    path: "{{ monitoring_root }}/docker-compose.yml"
+  register: monitoring_compose_file
+
+- name: Stack up
+  community.docker.docker_compose_v2:
+    project_src: "{{ monitoring_root }}"
+    state: present
+  when:
+    - monitoring_up
+    - monitoring_docker_bin.stat.exists
+    - monitoring_compose_file.stat.exists
+
+# tailnet only: `serve` (not `funnel`), so nothing is reachable from the internet
+- name: Tailscale serve status
+  ansible.builtin.command: tailscale serve status
+  register: monitoring_ts_serve
+  changed_when: false
+  check_mode: false
+  when: monitoring_tailscale_serve_port | int > 0
+
+- name: Tailscale serve in front of Grafana
+  ansible.builtin.command: "tailscale serve --bg --https={{ monitoring_tailscale_serve_port }} http://127.0.0.1:{{ monitoring_grafana_port }}"
+  changed_when: true
+  when:
+    - monitoring_tailscale_serve_port | int > 0
+    - (":" ~ monitoring_tailscale_serve_port ~ " ") not in monitoring_ts_serve.stdout

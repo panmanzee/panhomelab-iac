@@ -1,0 +1,9 @@
+galaxy_info:
+  author: panmanzee
+  description: Prometheus, Grafana, pve-exporter, cAdvisor on compose; node-exporter on the Proxmox host
+  license: MIT
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions: [noble]
+dependencies: []

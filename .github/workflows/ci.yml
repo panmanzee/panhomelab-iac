@@ -66,6 +66,10 @@ jobs:
         run: |
           ansible-playbook -i inventories/sandbox/hosts.yml site.yml --syntax-check
           ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --syntax-check
+      - name: monitoring role (dashboards, rendered compose + promtool, pinned images, loopback ports)
+        env:
+          ANSIBLE_COLLECTIONS_PATH: ansible/.ansible/collections
+        run: bash tests/monitoring.test.sh
 
   tests:
     runs-on: ubuntu-latest

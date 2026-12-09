@@ -1,0 +1,45 @@
+- name: Create node_exporter system user
+  ansible.builtin.user:
+    name: node_exporter
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+- name: Download release
+  ansible.builtin.get_url:
+    url: "https://github.com/prometheus/node_exporter/releases/download/v{{ monitoring_node_exporter_version }}/{{ monitoring_node_exporter_dir }}.tar.gz"
+    dest: "/var/cache/{{ monitoring_node_exporter_dir }}.tar.gz"
+    checksum: "sha256:{{ monitoring_node_exporter_sha256 }}"
+    mode: "0644"
+
+- name: Unpack to /opt
+  ansible.builtin.unarchive:
+    src: "/var/cache/{{ monitoring_node_exporter_dir }}.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "/opt/{{ monitoring_node_exporter_dir }}/node_exporter"
+  when: not ansible_check_mode
+
+- name: Stable path for the binary
+  ansible.builtin.file:
+    src: "/opt/{{ monitoring_node_exporter_dir }}/node_exporter"
+    dest: /usr/local/bin/node_exporter
+    state: link
+  when: not ansible_check_mode
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: node-exporter.service.j2
+    dest: /etc/systemd/system/node-exporter.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node exporter
+
+- name: Service running
+  ansible.builtin.systemd:
+    name: node-exporter
+    state: started
+    enabled: true
+    daemon_reload: true
+  when: not ansible_check_mode
