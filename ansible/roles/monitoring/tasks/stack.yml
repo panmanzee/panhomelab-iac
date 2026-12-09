@@ -32,10 +32,23 @@
     group: root
     mode: "0400"
   loop:
-    - {src: "{{ monitoring_secrets_src }}/pve.yml", dest: pve.yml, uid: "{{ monitoring_uid_pve_exporter }}"}
     - {src: "{{ monitoring_secrets_src }}/grafana_admin_password", dest: grafana_admin_password, uid: "{{ monitoring_uid_grafana }}"}
   loop_control:
     label: "{{ item.dest }}"
+  no_log: true
+  notify:
+    - Restart secret consumers
+    - Rotate grafana admin password
+
+# refuse a pve.yml that does not verify the Proxmox certificate against the mounted CA
+- name: Exporter credentials (TLS verification enforced)
+  ansible.builtin.copy:
+    src: "{{ monitoring_secrets_src }}/pve.yml"
+    dest: "{{ monitoring_root }}/secrets/pve.yml"
+    owner: "{{ monitoring_uid_pve_exporter }}"
+    group: root
+    mode: "0400"
+    validate: "grep -qxF '  verify_ssl: /etc/prometheus/pve-root-ca.pem' %s"
   no_log: true
   notify: Restart secret consumers
 

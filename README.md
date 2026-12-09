@@ -142,14 +142,15 @@ All CI checks locally (needs docker, terraform, python3, age): `scripts/check-al
 
 ## Monitoring
 
-Role `monitoring` ([ADR 0007](docs/adr/0007-prometheus-grafana-tailscale-only.md), concepts in [LEARN section 7](docs/LEARN.md)). First real (non-check) Ansible run on production, scoped with `--tags monitoring`.
+Role `monitoring` ([ADR 0007](docs/adr/0007-prometheus-grafana-tailscale-only.md), concepts in [LEARN section 7](docs/LEARN.md)). The only scoped real (non-check) Ansible run on production, `--tags monitoring`; everything else stays in `--check`. Site values (tailnet name, addresses) live in `inventories/prod-pct/group_vars/`, the role defaults are placeholders. Every container: `cap_drop: ALL`, `no-new-privileges`, memory/CPU/pids limits, rotated json logs; the Proxmox exporter verifies the API certificate against the cluster CA (`verify_ssl` is enforced by a `validate:` on the credentials file).
 
 | Piece | Where | Port | Memory limit |
 | --- | --- | --- | --- |
-| Prometheus v3.16.0 (30 s scrape, 15 d retention, 3 GB cap) | compose on workhub | 127.0.0.1:9090 | 192 MB |
+| Prometheus v3.16.0 (30 s scrape, 15 d retention, 3 GB cap) | compose on workhub | 127.0.0.1:9090 | 256 MB |
 | Grafana 13.3.3 (3 dashboards from JSON, anonymous access off) | compose on workhub | 127.0.0.1:3000, `tailscale serve` on :8451 | 448 MB |
-| prometheus-pve-exporter 3.12.0 (read-only token, TLS verified) | compose on workhub | internal | 56 MB |
-| cAdvisor v0.61.1 | compose on workhub | internal | 64 MB |
+| prometheus-pve-exporter 3.12.0 (read-only token, TLS verified) | compose on workhub | internal | 96 MB |
+| cAdvisor v0.61.1 (no capabilities, docker API only through the proxy) | compose on workhub | internal | 96 MB |
+| docker-socket-proxy 0.3 (GET info/version/events/containers only) | compose on workhub | internal | 32 MB |
 | backup-age (newest archive as a metric) | compose on workhub | internal | 16 MB |
 | node-exporter 1.13.1 | systemd on the Proxmox host | tailscale IP :9100 | 64 MB |
 
@@ -162,7 +163,7 @@ on the controller and land in 0400 files on workhub, never in git.
 cd ansible
 ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --tags monitoring --check --diff   # first
 ansible-playbook -i inventories/prod-pct/hosts.yml site.yml --tags monitoring --forks 1
-bash ../tests/monitoring.test.sh        # offline: dashboards, compose, promtool, pins, loopback ports
+bash ../tests/monitoring.test.sh        # dashboards, compose, promtool (pulls the Prometheus image if not cached), pins, loopback ports, hardening
 ```
 
 Rollback: `docker compose down` in `/home/pan/homeserver/monitoring` (add `-v` to drop the data), remove that

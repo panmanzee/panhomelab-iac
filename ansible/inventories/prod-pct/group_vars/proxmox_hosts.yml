@@ -1,0 +1,2 @@
+# the host's tailscale address: not on the LAN, not on vmbr0 (docs/adr/0007)
+monitoring_node_exporter_listen: 100.64.0.10:9100

@@ -14,11 +14,12 @@ monitoring_retention_size: 3GB   # hard cap next to the time limit, the guest di
 # Grafana listens on loopback only; `tailscale serve` puts HTTPS in front (tailnet only, no funnel)
 monitoring_grafana_port: 3000
 monitoring_prometheus_port: 9090
-monitoring_tailscale_serve_port: 8451   # 0 = do not touch tailscale serve (sandbox)
-monitoring_grafana_url: https://workhub.example.ts.net:8451/
+monitoring_tailscale_serve_port: 0      # 0 = do not touch tailscale serve; the real port is set per inventory
+monitoring_grafana_url: http://localhost:3000/
 
-monitoring_pve_target: 192.168.0.101        # Proxmox API, the node certificate has this IP as a SAN
-monitoring_host_exporter_target: 100.64.0.10:9100
+# site specific, set in the inventory (inventories/prod-pct/group_vars): these are placeholders
+monitoring_pve_target: pve.invalid          # Proxmox API; its certificate must carry this name or IP as a SAN
+monitoring_host_exporter_target: node-host.invalid:9100
 monitoring_backup_dir: /home/pan/backups
 monitoring_backup_glob: "homelab-*.tar.gz"
 
@@ -27,14 +28,17 @@ monitoring_image_prometheus: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e
 monitoring_image_grafana: grafana/grafana:13.3.3@sha256:0446304a3080a17bd1a795e37471547791d04ca3a72f40279013202e04a61e64
 monitoring_image_pve_exporter: prompve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
 monitoring_image_cadvisor: ghcr.io/google/cadvisor:v0.61.1@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
+monitoring_image_docker_proxy: tecnativa/docker-socket-proxy:0.3@sha256:9e4b9e7517a6b660f2cc903a19b257b1852d5b3344794e3ea334ff00ae677ac2
 monitoring_image_backup_age: busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
 
-# memory limits, sum 776m (steady use is about 430 MB in total, see docs/evidence/25)
-monitoring_mem_prometheus: 192m
+# memory limits, sum 944m. Observed 2026-12-09: prometheus 51m (grows with 15 d of data), grafana 217m,
+# cadvisor 41m of 64m, pve-exporter 41m of 56m: the two small ones had under 25 % headroom, now about 2x.
+monitoring_mem_prometheus: 256m
 monitoring_mem_grafana: 448m
-monitoring_mem_pve_exporter: 56m
-monitoring_mem_cadvisor: 64m
+monitoring_mem_pve_exporter: 96m
+monitoring_mem_cadvisor: 96m
 monitoring_mem_backup_age: 16m
+monitoring_mem_docker_proxy: 32m
 
 # uids the images run as (the secret files must be readable by them)
 monitoring_uid_grafana: 472
@@ -44,5 +48,5 @@ monitoring_uid_pve_exporter: 101
 monitoring_node_exporter_version: 1.13.1
 monitoring_node_exporter_dir: "node_exporter-{{ monitoring_node_exporter_version }}.linux-amd64"
 monitoring_node_exporter_sha256: 5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477
-monitoring_node_exporter_listen: 100.64.0.10:9100   # the host's tailscale address: not on the LAN, not on vmbr0
+monitoring_node_exporter_listen: 127.0.0.1:9100   # inventory sets the host's tailscale address: not on the LAN, not on vmbr0
 monitoring_node_exporter_mem_max: 64M

@@ -8,8 +8,17 @@ Checking /p.yml
  SUCCESS: /p.yml is valid prometheus config file syntax
 
 ok   promtool check config
-ok   5/5 images pinned by digest
-ok   5/5 services have mem_limit
-ok   published port bound to loopback
+ok   6/6 images pinned by digest
+ok   6/6 services have mem_limit
+
+ok   every published port is bound to 127.0.0.1
+ok   port checker rejects 3000:3000
+ok   port checker rejects "3000:3000"
+ok   port checker rejects "[::]:3000:3000"
+ok   port checker rejects "0.0.0.0:3000:3000"
+ok   port checker rejects 3000
+ok   port checker rejects "::1:3000:3000"
+
+ok   cap_drop ALL, no-new-privileges, pids/cpus/mem limit, log rotation on every service; docker.sock only in the proxy
 ok   grafana anonymous access off
 ok   no secret in compose file

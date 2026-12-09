@@ -1,0 +1,20 @@
+# monitoring hardening, workhub (docker, run via pct exec; no Ansible from the minipc), 2026-12-09
+# SSH to workhub from the PC needs a Tailscale SSH interactive check, so the rendered compose file was pushed
+# by hand and `docker compose up -d` run; the role must still be applied once more from a session that can SSH.
+
+# cAdvisor variants (count of series per metric / containers labelled "monitoring")
+cap_drop ALL + sockets + rootfs + containerd              : cpu 25, mem 25, net 35, monitoring 5   -> ok
++ no containerd.sock                                      : cpu 1,  mem 1,  net 10, monitoring 0   -> docker factory fails
+no /rootfs (with containerd)                              : cpu 25, mem 25, net 1                  -> network lost
+no /var/lib/docker, with /rootfs + containerd             : cpu 25, mem 25, net 35, monitoring 5   -> ok  (chosen)
+docker API via tecnativa/docker-socket-proxy (GET only)   : mem 25, monitoring 5                    -> ok  (chosen)
+proxy requests seen: /info /version /containers/<id>/json (+ events)
+
+# after rollout
+up: node-host 1, pve 1, cadvisor 1, backup 1, prometheus 1
+docker ps: 24 containers (23 before + monitoring-docker-proxy-1)
+cadvisor HostConfig: CapDrop [ALL], log max-size 5m x3, PidsLimit 100, NanoCpus 5e8
+grafana (tailnet) /login: 200
+grafana cli reset-admin-password --password-from-stdin: ok; API login with the file password 200, wrong password 401
+pve exporter TLS: pinned CA -> 200; system CAs -> "unable to get local issuer certificate"
+memory: grafana 200/448 MiB, prometheus 96/256, pve-exporter 46/96, cadvisor 17/96, proxy 5/32

@@ -1,11 +1,20 @@
 # managed by ansible (role monitoring)
 name: monitoring
 
+x-common: &common
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+
 services:
   prometheus:
     image: {{ monitoring_image_prometheus }}
-    restart: unless-stopped
+    <<: *common
     mem_limit: {{ monitoring_mem_prometheus }}
+    cpus: 1.0
+    pids_limit: 100
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -16,7 +25,6 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
-    security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/ready"]
@@ -26,8 +34,10 @@ services:
 
   grafana:
     image: {{ monitoring_image_grafana }}
-    restart: unless-stopped
+    <<: *common
     mem_limit: {{ monitoring_mem_grafana }}
+    cpus: 1.0
+    pids_limit: 200
     depends_on: [prometheus]
     environment:
       GF_SECURITY_ADMIN_USER: admin
@@ -50,7 +60,6 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - ./secrets/grafana_admin_password:/run/secrets/grafana_admin_password:ro
-    security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
@@ -60,21 +69,31 @@ services:
 
   pve-exporter:
     image: {{ monitoring_image_pve_exporter }}
-    restart: unless-stopped
+    <<: *common
     mem_limit: {{ monitoring_mem_pve_exporter }}
+    cpus: 0.5
+    pids_limit: 50
     init: true
     command: [--no-collector.config]
     volumes:
       - ./secrets/pve.yml:/etc/prometheus/pve.yml:ro
       - ./secrets/pve-root-ca.pem:/etc/prometheus/pve-root-ca.pem:ro
-    security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
 
+  # cAdvisor holds no capability and reads the docker API only through the filtering proxy below.
+  # Tested on workhub: cap_drop ALL keeps every metric; the containerd socket is required (without it the
+  # docker factory fails to register and only the root cgroup is reported); /rootfs is required for the
+  # per-container network counters; /var/lib/docker is not needed (disk metrics are off).
   cadvisor:
     image: {{ monitoring_image_cadvisor }}
-    restart: unless-stopped
+    <<: *common
     mem_limit: {{ monitoring_mem_cadvisor }}
+    cpus: 0.5
+    pids_limit: 100
+    depends_on: [docker-proxy]
+    cap_drop: [ALL]
     command:
+      - --docker=tcp://docker-proxy:2375
       - --housekeeping_interval=30s
       - --docker_only=true
       - --store_container_labels=false
@@ -82,16 +101,34 @@ services:
       - --disable_metrics=percpu,sched,tcp,udp,advtcp,hugetlb,referenced_memory,cpu_topology,resctrl,process,memory_numa,disk
     volumes:
       - /:/rootfs:ro
-      - /var/run/docker.sock:/var/run/docker.sock:ro
       - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
       - /sys:/sys:ro
-      - /var/lib/docker/:/var/lib/docker:ro
-    security_opt: [no-new-privileges:true]
+
+  # read-only view of the docker API for cAdvisor: GET info, version, events and container inspect only,
+  # every write (POST) is refused by the proxy. Its own instance, the n8n stack's `dockerproxy` is left alone.
+  docker-proxy:
+    image: {{ monitoring_image_docker_proxy }}
+    <<: *common
+    mem_limit: {{ monitoring_mem_docker_proxy }}
+    cpus: 0.25
+    pids_limit: 50
+    cap_drop: [ALL]
+    environment:
+      CONTAINERS: "1"
+      INFO: "1"
+      VERSION: "1"
+      EVENTS: "1"
+      PING: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   backup-age:
     image: {{ monitoring_image_backup_age }}
-    restart: unless-stopped
+    <<: *common
     mem_limit: {{ monitoring_mem_backup_age }}
+    cpus: 0.1
+    pids_limit: 30
     user: "65534:65534"
     read_only: true
     entrypoint: ["/bin/sh", "-c", "/backup-age.sh & exec httpd -f -p 9101 -h /www"]
@@ -100,7 +137,6 @@ services:
       - {{ monitoring_backup_dir }}:/backups:ro
     tmpfs:
       - /www:uid=65534,mode=0755
-    security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
 
 volumes:

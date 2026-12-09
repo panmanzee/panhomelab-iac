@@ -19,6 +19,7 @@
     remote_src: true
     creates: "/opt/{{ monitoring_node_exporter_dir }}/node_exporter"
   when: not ansible_check_mode
+  notify: Restart node exporter
 
 - name: Stable path for the binary
   ansible.builtin.file:
@@ -26,6 +27,7 @@
     dest: /usr/local/bin/node_exporter
     state: link
   when: not ansible_check_mode
+  notify: Restart node exporter   # a new version relinks the path, the running process still has the old binary
 
 - name: Install systemd unit
   ansible.builtin.template:

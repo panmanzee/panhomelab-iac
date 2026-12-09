@@ -26,6 +26,15 @@
   changed_when: true
   when: monitoring_up and not ansible_check_mode
 
+# the admin password is only read from the file when the grafana-var database is created; after that it must be reset
+- name: Rotate grafana admin password
+  ansible.builtin.shell:
+    cmd: docker compose exec -T grafana sh -c 'grafana cli admin reset-admin-password --password-from-stdin < /run/secrets/grafana_admin_password'
+    chdir: "{{ monitoring_root }}"
+  changed_when: true
+  no_log: true
+  when: monitoring_up and not ansible_check_mode
+
 - name: Restart node exporter
   ansible.builtin.systemd:
     name: node-exporter

@@ -1,1 +1,5 @@
 monitoring_up: true
+monitoring_tailscale_serve_port: 8451
+monitoring_grafana_url: https://workhub.example.ts.net:8451/
+monitoring_pve_target: 192.168.0.101               # the node certificate has this IP as a SAN
+monitoring_host_exporter_target: 100.64.0.10:9100
