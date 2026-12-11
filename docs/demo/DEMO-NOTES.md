@@ -7,12 +7,12 @@ Recorded on **2026-12-10** inside WSL2 Ubuntu (`6.6.87.2-microsoft-standard-WSL2
 - `docs/demo/homelab.gif`: `1200x800`, `35.01 s` (`8 fps`), `3,917,309` bytes (`3.7 MiB`); `docs/demo/homelab.mp4` has the same frames (`1.5 MB`), `max_colors=192`, infinite loop (`-loop 0`).
 - `docs/demo/record-demo.sh`: end-to-end runner that initializes Terraform offline (`-backend=false`), records the three VHS terminal scenes, captures live Homelab Hub screenshots over Tailscale, and builds the GIF.
 - `docs/demo/scene-01-terraform.tape`, `scene-02-ansible.tape`, `scene-03-tests.tape`: VHS terminal recordings of offline Terraform, Ansible, and test-suite checks.
-- `docs/demo/capture-hub.mjs`: headless Chromium capture script targeting `https://workhub.example.ts.net:8448/`.
+- `docs/demo/capture-hub.mjs`: headless Chromium capture script; the hub URL comes from the `HUB_URL` environment variable (a tailnet URL, shown here as the placeholder `https://workhub.example.ts.net:8448/`; the script exits with a message if it is unset).
 - `docs/demo/build-gif.sh`: normalizes terminal MP4s, live Homelab Hub PNGs, and the cropped Grafana host overview (`docs/img/homelab-dashboard.png`, `1500x820`) to `1200x800` and encodes `docs/demo/homelab.gif` via 2-pass `palettegen`/`paletteuse`.
 
 ## Prerequisites for a re-run
 
-`vhs`, `ffmpeg`, Node 22 and Playwright with Chromium. The capture script loads Playwright from `PW_MODULE_PATH` and Chromium from `CHROME_PATH` (defaults point at the cache used for this recording); install with `npm i playwright && npx playwright install chromium` and set both variables.
+`vhs`, `ffmpeg`, Node 22 and Playwright with Chromium, plus `HUB_URL` exported (`export HUB_URL=https://workhub.example.ts.net:8448/`, replace with your own hub URL). The capture script loads Playwright from `PW_MODULE_PATH` and Chromium from `CHROME_PATH` (defaults point at the cache used for this recording); install with `npm i playwright && npx playwright install chromium` and set both variables.
 
 ## Exact Commands Run
 
@@ -52,7 +52,7 @@ ffprobe -v error -show_entries stream=width,height -show_entries format=duration
   - `01-terraform.mp4`: `7.52s` raw -> capped to `6.0s` in GIF (`fmt`, `prod validate`, `tflint`, `terraform test` `9/9`).
   - `02-ansible.mp4`: `13.80s` raw -> capped to `6.0s` in GIF (`yamllint`, `ansible-lint`, `4`-inventory `--syntax-check`).
   - `03-tests.mp4`: `16.76s` raw -> capped to `8.0s` in GIF (`state-backup.test.sh`, `hub.test.sh`, `monitoring.test.sh`).
-- **Live Homelab Hub (`https://workhub.example.ts.net:8448/`, HTTP `200`, captured at `14:58Z`):**
+- **Live Homelab Hub (`HUB_URL`, placeholder `https://workhub.example.ts.net:8448/`, HTTP `200`, captured at `14:58Z`):**
   - `04-hub-overview.png` (`4.0s`): host `panhomelab` (`CPU 1.5% (4c)`, `Temp 57 °C`, `Load 0.38 / 0.74 / 0.86`, `Uptime 11d 19h`, `Memory 4.5 GiB / 7.6 GiB (59%)`, guests `hermes-agent (100)`, `workhub (101)`, `cloudhost (102)`), `36` containers up / `2` down (`25/27` on `workhub`, `11/11` on `cloudhost`), `13/14` URLs passing, `2/2` backups healthy.
   - `05-hub-storage.png` (`3.5s`): `sda` (`465.8 GiB HDD`), `zram0` (`1.9 GiB`), pools `local` (`59.2%`) and `local-lvm` (`16.43%`), Proxmox thin LVs.
   - `06-hub-backups.png` (`3.5s`): `CI` (`9` repos `success`, including `panhomelab-iac main ci`) and `Backups` (`workhub nightly` `11.9 h ago` `off-site: yes`, `cloudhost backups` `11.6 h ago` `off-site: no`, `Restic` `18.7 h ago OK`).

@@ -1,3 +1,4 @@
+# example.ts.net and 100.64.0.x are placeholders: real values come from an untracked file, -e @private-vars.yml (docs/private-vars.md)
 monitoring_up: true
 monitoring_tailscale_serve_port: 8451
 monitoring_grafana_url: https://workhub.example.ts.net:8451/

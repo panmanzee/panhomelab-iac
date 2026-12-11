@@ -15,6 +15,7 @@ override.tf.json
 *id_ed25519
 *vault_pass*
 token.json
+private-vars*.yml
 # ansible
 *.retry
 .ansible/

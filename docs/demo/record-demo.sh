@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Record offline repo checks with VHS, capture live Homelab Hub over Tailscale, and build docs/demo/homelab.gif.
 set -euo pipefail
+: "${HUB_URL:?set HUB_URL to the tailnet URL of your Homelab Hub, e.g. https://<hub-host>:8448/}"
 cd "$(dirname "$0")/../.."
 
 export IAC_TOOLS="${IAC_TOOLS:-$HOME/.cache/iac-tools}"
@@ -38,7 +39,7 @@ VHS_NO_SANDBOX=1 vhs docs/demo/scene-02-ansible.tape
 VHS_NO_SANDBOX=1 vhs docs/demo/scene-03-tests.tape
 
 # 2. Live Homelab Hub screenshots over Tailscale (headless Chromium via Playwright)
-node docs/demo/capture-hub.mjs "$FRAMES" "https://workhub.example.ts.net:8448/"
+node docs/demo/capture-hub.mjs "$FRAMES"
 
 # 3. Stitch terminal MP4s + Hub PNGs + Grafana overview still into docs/demo/homelab.gif
 bash docs/demo/build-gif.sh "$FRAMES" docs/demo/homelab.gif docs/img/homelab-dashboard.png

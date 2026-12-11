@@ -1,3 +1,4 @@
+# example.ts.net and 100.64.0.x are placeholders: real values come from an untracked file, -e @private-vars.yml (docs/private-vars.md)
 hub_tailnet_host: workhub.example.ts.net
 hub_pc_host: 100.64.0.20
 hub_public_extra_hosts:

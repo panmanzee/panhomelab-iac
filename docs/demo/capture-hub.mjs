@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Capture headless Chromium screenshots of the live Homelab Hub over Tailscale.
- * Usage: capture-hub.mjs <out-dir> [base-url]
+ * Usage: HUB_URL=https://<hub-host>:8448/ capture-hub.mjs <out-dir>
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +12,11 @@ const pwPath = process.env.PW_MODULE_PATH || "/root/.cache/adp-demo/pw/node_modu
 const { chromium } = require(pwPath);
 
 const outDir = process.argv[2] || ".demo-cache/frames";
-const baseUrl = process.argv[3] || "https://workhub.example.ts.net:8448/";
+const baseUrl = process.env.HUB_URL;
+if (!baseUrl) {
+  console.error("HUB_URL is not set: export HUB_URL=https://<hub-host>:8448/ (the tailnet URL of your Homelab Hub)");
+  process.exit(2);
+}
 const chromePath =
   process.env.CHROME_PATH ||
   "/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome";

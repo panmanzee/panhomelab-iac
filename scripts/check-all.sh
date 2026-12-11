@@ -43,6 +43,7 @@ done
 run tflint --init --config="$PWD/.tflint.hcl"
 run terraform -chdir=terraform/modules/lxc init -backend=false -input=false -no-color >/dev/null
 run terraform -chdir=terraform/modules/lxc test
+run bash tests/hygiene.test.sh
 run bash tests/state-backup.test.sh
 run bash tests/ansible-base.test.sh
 for d in terraform/modules/lxc terraform/envs/sandbox terraform/envs/prod; do run tflint --chdir=$d --config="$PWD/.tflint.hcl" -f compact; done

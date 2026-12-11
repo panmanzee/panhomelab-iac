@@ -72,7 +72,7 @@ tests/                     monitoring.test.sh (dashboards, rendered compose + pr
 requirements.txt           pinned pip tools; ansible/requirements.yml pins the collections
 scripts/state-backup.sh    age-encrypted backup/restore of local state
 scripts/check-all.sh       the CI checks, runnable on a workstation
-docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-check, proxmox-user, evidence/
+docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-check, proxmox-user, private-vars, evidence/
 ```
 
 ## What is real vs planned
@@ -110,7 +110,7 @@ docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-
 
 - [docs/LEARN.md](docs/LEARN.md) concepts in plain words and why each choice
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) run everything yourself, with real expected output
-- [docs/adr/](docs/adr/) decision records: state, tokens, check mode, TLS, inventory, prevent_destroy
+- [docs/adr/](docs/adr/) decision records: state, tokens, check mode, TLS, inventory, prevent_destroy, Prometheus/Grafana on the tailnet only ([0007](docs/adr/0007-prometheus-grafana-tailscale-only.md)), Homelab Hub static page ([0008](docs/adr/0008-homelab-hub-static-page.md))
 
 Evidence files 01-06 are from the first sandbox run (2026-12-04/05); the module resource has been
 indexed since (`this[0]`, see ADR 0006), the behaviour they show is unchanged.
@@ -150,7 +150,7 @@ All CI checks locally (needs docker, terraform, python3, age): `scripts/check-al
 
 ## Monitoring
 
-Role `monitoring` ([ADR 0007](docs/adr/0007-prometheus-grafana-tailscale-only.md), concepts in [LEARN section 7](docs/LEARN.md)). Scoped real (non-check) Ansible run on production (`--tags monitoring`; `hub` is also applied for real, see [Homelab Hub](#homelab-hub)); `base`/`docker`/`tailscale`/`homeserver` stay in `--check`. Site values (tailnet name, addresses) live in `inventories/prod-pct/group_vars/`, the role defaults are placeholders. Every container: `cap_drop: ALL`, `no-new-privileges`, memory/CPU/pids limits, rotated json logs; the Proxmox exporter verifies the API certificate against the cluster CA (`verify_ssl` is enforced by a `validate:` on the credentials file).
+Role `monitoring` ([ADR 0007](docs/adr/0007-prometheus-grafana-tailscale-only.md), concepts in [LEARN section 7](docs/LEARN.md)). Scoped real (non-check) Ansible run on production (`--tags monitoring`; `hub` is also applied for real, see [Homelab Hub](#homelab-hub)); `base`/`docker`/`tailscale`/`homeserver` stay in `--check`. Site values (tailnet name, addresses) live in `inventories/prod-pct/group_vars/`, the role defaults are placeholders. The inventories hold placeholders (`example.ts.net`, `100.64.0.x`); real values are passed at run time with `-e @private-vars.yml`, an untracked file (keys in [docs/private-vars.md](docs/private-vars.md)). Every container: `cap_drop: ALL`, `no-new-privileges`, memory/CPU/pids limits, rotated json logs; the Proxmox exporter verifies the API certificate against the cluster CA (`verify_ssl` is enforced by a `validate:` on the credentials file).
 
 | Piece | Where | Port | Memory limit |
 | --- | --- | --- | --- |
@@ -193,3 +193,7 @@ Role `hub` ([ADR 0008](docs/adr/0008-homelab-hub-static-page.md), [LEARN section
   in check mode too, guarded by a check that the binary exists.
 - `ignore_changes` on `operating_system` and the root keys: they only matter at create time and
   imported guests do not have them. `timeout_start` stays ignored too: `terraform validate` warns that the provider deprecates it, but removing the line makes the plan add `timeout_start = 300` to both prod guests (checked 2026-12-07).
+
+## License
+
+[MIT](LICENSE)
