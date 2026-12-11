@@ -24,3 +24,4 @@ terraform/modules/**/.terraform.lock.hcl
 # python
 __pycache__/
 *.pyc
+.demo-cache/

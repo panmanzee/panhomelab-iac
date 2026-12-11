@@ -1,5 +1,9 @@
 # panhomelab-iac
 
+![Demo: offline IaC checks, live Homelab Hub over Tailscale, and Grafana overview](docs/demo/homelab.gif)
+
+*Offline IaC checks (`terraform fmt/validate/test`, `tflint`, `ansible-lint`, `state-backup`/`hub`/`monitoring` suites), live Homelab Hub over Tailscale (`:8448`), and the Grafana host dashboard (`docs/img/homelab-dashboard.png`) ([MP4](docs/demo/homelab.mp4), [how it was recorded](docs/demo/DEMO-NOTES.md)).*
+
 [![ci](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml)
 
 ![Grafana overview dashboard of the homelab, live data](docs/img/homelab-dashboard.png)
