@@ -78,6 +78,8 @@ jobs:
         env:
           ANSIBLE_COLLECTIONS_PATH: ansible/.ansible/collections
         run: bash tests/hub.test.sh
+      - name: bandit SAST (Python scripts and hub collector)
+        run: bandit -r scripts ansible/roles/hub -ll -q
 
   tests:
     runs-on: ubuntu-latest
@@ -96,6 +98,9 @@ jobs:
   trivy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # no --skip-check-update: with it trivy loads zero misconfig checks and passes without scanning
@@ -104,6 +109,17 @@ jobs:
           docker run --rm -v "$PWD:/src" -w /src \
             aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 .
+      - name: generate Trivy SARIF report
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            fs --scanners misconfig,secret --format sarif --output /src/trivy-results.sarif .
+      - name: upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          sarif_file: trivy-results.sarif
 
   plan:
     name: plan (optional, self-hosted runner + secrets; skips otherwise)

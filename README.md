@@ -108,6 +108,7 @@ docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-
 
 ## Learn from it
 
+- [docs/enterprise/PRD.md](docs/enterprise/PRD.md), [docs/enterprise/SECURITY-CONTROLS.md](docs/enterprise/SECURITY-CONTROLS.md), and [docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md](docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md): enterprise requirements, least-privilege security controls, and operational SOPs
 - [docs/LEARN.md](docs/LEARN.md) concepts in plain words and why each choice
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) run everything yourself, with real expected output
 - [docs/adr/](docs/adr/) decision records: state, tokens, check mode, TLS, inventory, prevent_destroy, Prometheus/Grafana on the tailnet only ([0007](docs/adr/0007-prometheus-grafana-tailscale-only.md)), Homelab Hub static page ([0008](docs/adr/0008-homelab-hub-static-page.md))
