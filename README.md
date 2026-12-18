@@ -1,9 +1,5 @@
 # panhomelab-iac
 
-![Demo: offline IaC checks, live Homelab Hub over Tailscale, and Grafana overview](docs/demo/homelab.gif)
-
-*Offline IaC checks (`terraform fmt/validate/test`, `tflint`, `ansible-lint`, `state-backup`/`hub`/`monitoring` suites), live Homelab Hub over Tailscale (`:8448`), and the Grafana host dashboard (`docs/img/homelab-dashboard.png`) ([MP4](docs/demo/homelab.mp4), [how it was recorded](docs/demo/DEMO-NOTES.md)).*
-
 [![ci](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml/badge.svg)](https://github.com/panmanzee/panhomelab-iac/actions/workflows/ci.yml)
 
 ![Grafana overview dashboard of the homelab, live data](docs/img/homelab-dashboard.png)
@@ -108,8 +104,8 @@ docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-
 
 ## Learn from it
 
-- [docs/enterprise/EXECUTIVE-BRIEF.md](docs/enterprise/EXECUTIVE-BRIEF.md): plain-English executive overview & company delivery plan (start here for non-technical reviewers)
-- [docs/enterprise/PRD.md](docs/enterprise/PRD.md), [docs/enterprise/SECURITY-CONTROLS.md](docs/enterprise/SECURITY-CONTROLS.md), and [docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md](docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md): enterprise requirements, least-privilege security controls, and operational SOPs
+- [docs/enterprise/EXECUTIVE-BRIEF.md](docs/enterprise/EXECUTIVE-BRIEF.md): executive summary and delivery overview
+- [docs/enterprise/PRD.md](docs/enterprise/PRD.md), [docs/enterprise/SECURITY-CONTROLS.md](docs/enterprise/SECURITY-CONTROLS.md), and [docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md](docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md): requirements, security control matrix, and operational runbooks
 - [docs/LEARN.md](docs/LEARN.md) concepts in plain words and why each choice
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) run everything yourself, with real expected output
 - [docs/adr/](docs/adr/) decision records: state, tokens, check mode, TLS, inventory, prevent_destroy, Prometheus/Grafana on the tailnet only ([0007](docs/adr/0007-prometheus-grafana-tailscale-only.md)), Homelab Hub static page ([0008](docs/adr/0008-homelab-hub-static-page.md))
