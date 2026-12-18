@@ -108,6 +108,7 @@ docs/                      LEARN, WALKTHROUGH, adr/, import, remote-state, prod-
 
 ## Learn from it
 
+- [docs/enterprise/EXECUTIVE-BRIEF.md](docs/enterprise/EXECUTIVE-BRIEF.md): plain-English executive overview & company delivery plan (start here for non-technical reviewers)
 - [docs/enterprise/PRD.md](docs/enterprise/PRD.md), [docs/enterprise/SECURITY-CONTROLS.md](docs/enterprise/SECURITY-CONTROLS.md), and [docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md](docs/enterprise/SOP-INFRASTRUCTURE-OPERATIONS.md): enterprise requirements, least-privilege security controls, and operational SOPs
 - [docs/LEARN.md](docs/LEARN.md) concepts in plain words and why each choice
 - [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) run everything yourself, with real expected output
