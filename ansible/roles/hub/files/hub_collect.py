@@ -449,9 +449,11 @@ def _extract_health(status: str) -> str | None:
 def _check_url(item: tuple[str, str, str]) -> dict:
     name, url, scope = item
     t0 = time.monotonic()
+    if not url.startswith(("http://", "https://")):
+        return {"name": name, "url": url, "scope": scope, "ok": False, "code": None, "ms": 0}
     req = urllib.request.Request(url, method="GET", headers={"User-Agent": "homelab-hub/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=6) as resp:
+        with urllib.request.urlopen(req, timeout=6) as resp:  # nosec B310 - scheme restricted to http/https above
             code = getattr(resp, "status", 200)
             ok = code < 400
     except urllib.error.HTTPError as exc:
@@ -489,11 +491,13 @@ def _collect_skills(skills_dir: str) -> list[dict]:
 
 
 def _github_get(url: str, token: str | None) -> object:
+    if not url.startswith("https://api.github.com/"):
+        raise ValueError(f"disallowed GitHub API URL: {url}")
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "homelab-hub/1.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=8) as resp:
+    with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310 - restricted to https://api.github.com/ above
         return json.loads(resp.read().decode("utf-8"))
 
 
